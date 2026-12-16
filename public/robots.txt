@@ -1,0 +1,3 @@
+# Site is being prepared: keep it out of search results for now.
+User-agent: *
+Disallow: /

@@ -1,0 +1,10 @@
+# cPanel Git Version Control deployment for the Effiqx website.
+# "Deploy HEAD Commit" in cPanel copies the built site in public/ to the web folder.
+# DEPLOYPATH is the subdomain's document root. Check it in cPanel > Domains and
+# change it if yours differs. For go-live on effiqx.com, point it at that domain's folder.
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/effixqco/site.effixq.com/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R public/. $DEPLOYPATH

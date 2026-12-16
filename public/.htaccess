@@ -1,0 +1,8 @@
+# Effiqx website (Apache on cPanel)
+ErrorDocument 404 /404.html
+DirectoryIndex index.html
+Options -Indexes
+# Keep the site out of search engines while it is being prepared.
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
