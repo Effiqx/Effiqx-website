@@ -45,7 +45,9 @@ def slot(label, extra=""):
     return f'<div class="slot {extra}" role="img" aria-label="Placeholder: {label}">[{label} – supplied by Effiqx]</div>'
 
 
-def bg_slot(label):
+def bg_slot(label, image=None):
+    if image:
+        return f'<div class="bg-image bg-image--{image}" aria-hidden="true"></div>'
     return f'<div class="slot slot--bg" aria-hidden="true">[{label} – supplied by Effiqx]</div>'
 
 
@@ -142,7 +144,7 @@ def build():
       <a class="more" href="/solutions/{s}/">Learn more →</a></div>''' for s, n, d in SOLUTIONS)
     page("/", f"{SITE} | Efficiency, intelligence and expertise for small business",
          "Effiqx helps small businesses in the Whitsundays work more efficiently with practical technology.",
-         f'''<section class="hero has-bg">{bg_slot("Home hero background")}
+         f'''<section class="hero has-bg">{bg_slot("Home hero background", "bg5")}
   <div class="wrap grid">
     <div>
       <span class="eyebrow">{TAGLINE}</span>
