@@ -1,6 +1,6 @@
 # Effiqx website
 
-The Effiqx business website (live domain: effiqx.com; test address: site.effixq.com).
+The Effiqx business website (live domain: effiqx.com; test address: site.effiqx.com).
 
 Status: **in preparation**. Not launched or promoted. All graphics and backgrounds
 are labelled placeholders (dashed boxes) until Effiqx supplies the artwork, and
@@ -27,7 +27,7 @@ About, Resources, Contact, Privacy policy, Terms of use, 404.
 ## Deploying with cPanel (VentraIP)
 
 One-time setup:
-1. cPanel > Domains > Create a new domain: `site.effixq.com` (untick "share document root").
+1. cPanel > Domains > Create a new domain: `site.effiqx.com` (untick "share document root").
    Note its document root and make sure `.cpanel.yml` uses the same path.
 2. Because this repository is private, give cPanel read access:
    cPanel > SSH Access > Manage SSH Keys > Generate a new key, then add the **public** key

@@ -5,6 +5,6 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/effixqco/site.effixq.com/
+    - export DEPLOYPATH=/home/effixqco/site.effiqx.com/
     - /bin/mkdir -p $DEPLOYPATH
     - /bin/cp -R public/. $DEPLOYPATH
