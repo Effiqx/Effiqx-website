@@ -124,3 +124,4 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--cyan);outline-of
 .hero-logo img{width:100%;max-width:440px;height:auto;filter:drop-shadow(0 10px 40px rgba(5,6,26,.6))}
 .footer-logo{display:block;width:240px;max-width:100%;height:auto;margin-bottom:14px}
 @media (max-width:880px){.hero-logo img{max-width:300px}}
+.bg-image--bg1{background-image:url("/assets/img/backgrounds/effiqx-bg1.jpg");background-image:image-set(url("/assets/img/backgrounds/effiqx-bg1.webp") type("image/webp"),url("/assets/img/backgrounds/effiqx-bg1.jpg") type("image/jpeg"))}

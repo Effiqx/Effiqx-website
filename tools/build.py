@@ -146,7 +146,7 @@ def build():
       <a class="more" href="/solutions/{s}/">Learn more →</a></div>''' for s, n, d in SOLUTIONS)
     page("/", f"{SITE} | Efficiency, intelligence and expertise for small business",
          "Effiqx helps small businesses in the Whitsundays work more efficiently with practical technology.",
-         f'''<section class="hero has-bg">{bg_slot("Home hero background", "bg5")}
+         f'''<section class="hero has-bg">{bg_slot("Home hero background", "bg1")}
   <div class="wrap grid">
     <div>
       <span class="eyebrow">{TAGLINE}</span>
