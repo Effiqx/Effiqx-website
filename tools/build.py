@@ -59,7 +59,7 @@ def header(current):
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="/" aria-label="{SITE} home">
-      <div class="slot brand-logo" role="img" aria-label="Placeholder: logo">Logo</div>
+      <img class="brand-emblem" src="/assets/img/logo/effiqx-emblem.png" alt="" width="58" height="38">
       <span>EFFIQX</span>
     </a>
     <button class="menu-btn" aria-expanded="false" aria-controls="site-nav">Menu</button>
@@ -77,7 +77,7 @@ def footer():
   <div class="wrap">
     <div class="cols">
       <div>
-        <h3>EFFIQX</h3>
+        <img class="footer-logo" src="/assets/img/logo/effiqx-wordmark-tagline-white.png" alt="Effiqx: Efficiency, Intelligence, Expertise" width="280">
         <p>Practical technology for small businesses in the Whitsundays, Queensland.</p>
       </div>
       <div><h3>Solutions</h3><ul>{sol}</ul></div>
@@ -93,7 +93,6 @@ def footer():
         <li>ABN: {ABN}</li>
       </ul></div>
     </div>
-    <div class="tagline">{TAGLINE.upper()}</div>
     <p class="legal">© 2026 {SITE} · <a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms of use</a></p>
   </div>
 </footer>'''
@@ -112,6 +111,8 @@ def page(path, title, description, body, current=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/site.css">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 {header(current)}
@@ -152,7 +153,7 @@ def build():
       <p class="lead">Effiqx helps small businesses in the Whitsundays cut admin, connect their tools and stay secure, so you can spend more time on the work that matters.</p>
       <div class="btn-row"><a class="btn btn--primary" href="/contact/">Book a consultation</a><a class="btn btn--ghost" href="/solutions/">See our solutions</a></div>
     </div>
-    {slot("Home hero image")}
+    <picture class="hero-logo"><source srcset="/assets/img/logo/effiqx-logo-lockup-expertise.webp" type="image/webp"><img src="/assets/img/logo/effiqx-logo-lockup-expertise.png" alt="Effiqx logo: Efficiency, Intelligence, Expertise" width="960" height="699"></picture>
   </div>
 </section>
 <section class="section section--alt"><div class="wrap">
