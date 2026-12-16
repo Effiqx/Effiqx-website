@@ -1,4 +1,6 @@
-@font-face{font-family:"Effiqx";src:url("/assets/fonts/Effiqx-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Effiqx";src:url("/assets/fonts/Effiqx-Light.woff2") format("woff2");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"Effiqx";src:url("/assets/fonts/Effiqx-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Effiqx";src:url("/assets/fonts/Effiqx-Regular.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
 /* Effiqx website – base styles.
    No graphics are applied yet: every image or background slot is a labelled
    placeholder (.slot) to be replaced with artwork supplied by Effiqx. */
@@ -14,10 +16,10 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased}
 img{max-width:100%;height:auto}
 a{color:var(--cyan)} a:hover{color:#fff}
-h1,h2,h3{font-family:var(--display);font-weight:400;color:#fff;line-height:1.15;margin:0 0 .5em}
-h1{font-size:clamp(1.9rem,4.4vw,3.1rem);font-weight:400}
-h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:400}
-h3{font-size:1.1rem;font-weight:400}
+h1,h2,h3{font-family:var(--display);font-weight:500;color:#fff;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(1.9rem,4.4vw,3.1rem);font-weight:500}
+h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:500}
+h3{font-size:1.1rem;font-weight:500}
 p{margin:0 0 1em}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
 .section{padding:80px 0}
@@ -31,7 +33,7 @@ p{margin:0 0 1em}
 /* Header */
 .site-header{position:sticky;top:0;z-index:50;background:rgba(5,6,26,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font:400 1.3rem var(--display);letter-spacing:.04em}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font:700 1.3rem var(--display);letter-spacing:.04em}
 .brand .slot{width:40px;height:40px;min-height:0;font-size:.62rem;padding:2px;border-radius:10px;border-width:1.5px}
 .nav{display:flex;align-items:center;gap:28px}
 .nav a{color:var(--muted);text-decoration:none;font-weight:500}
