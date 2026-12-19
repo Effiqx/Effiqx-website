@@ -41,6 +41,12 @@ SOLUTIONS = [
 ]
 
 
+def asset_v(path):
+    """Short content hash so browsers fetch changed CSS/JS straight away."""
+    import hashlib
+    return hashlib.sha1((OUT / path.lstrip("/")).read_bytes()).hexdigest()[:8]
+
+
 def slot(label, extra=""):
     return f'<div class="slot {extra}" role="img" aria-label="Placeholder: {label}">[{label} – supplied by Effiqx]</div>'
 
@@ -111,7 +117,7 @@ def page(path, title, description, body, current=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="preload" href="/assets/fonts/Effiqx-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/site.css?v={asset_v('/assets/css/site.css')}">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
@@ -121,7 +127,7 @@ def page(path, title, description, body, current=""):
 {body}
 </main>
 {footer()}
-<script src="/assets/js/site.js"></script>
+<script src="/assets/js/site.js?v={asset_v('/assets/js/site.js')}"></script>
 </body>
 </html>
 '''
