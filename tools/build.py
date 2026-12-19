@@ -45,7 +45,7 @@ def slot(label, extra=""):
     return f'<div class="slot {extra}" role="img" aria-label="Placeholder: {label}">[{label} – supplied by Effiqx]</div>'
 
 
-def bg_slot(label, image=None):
+def bg_slot(label, image="bg1"):
     if image:
         return f'<div class="bg-image bg-image--{image}" aria-hidden="true"></div>'
     return f'<div class="slot slot--bg" aria-hidden="true">[{label} – supplied by Effiqx]</div>'

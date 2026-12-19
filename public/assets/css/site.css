@@ -117,8 +117,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--cyan);outline-of
 /* Supplied backgrounds (Effiqx graphics) */
 .bg-image{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none}
 .bg-image::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,6,26,.55) 0%,rgba(5,6,26,.15) 55%,rgba(5,6,26,0) 100%),linear-gradient(180deg,rgba(5,6,26,0) 70%,#05061A 100%)}
-.bg-image--bg5{background-image:url("/assets/img/backgrounds/effiqx-bg5.jpg");background-image:image-set(url("/assets/img/backgrounds/effiqx-bg5.webp") type("image/webp"),url("/assets/img/backgrounds/effiqx-bg5.jpg") type("image/jpeg"))}
-@media (max-width:880px){.bg-image--bg5{background-position:70% center}.bg-image::after{background:rgba(5,6,26,.55)}}
 
 /* Supplied logos (Effiqx Graphics/Gradient) */
 .brand-emblem{height:38px;width:auto;display:block}
