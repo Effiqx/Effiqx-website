@@ -378,7 +378,7 @@ def build():
 
 
 def apply_editor_changes():
-    """Put back text and pictures changed in the Site Editor, so a rebuild never undoes them.
+    """Put back text and pictures changed in the Effiqx Site Editor, so a rebuild never undoes them.
     The editor commits its log to content/editor-edits.json (see packages/site-editor)."""
     import subprocess
     import sys

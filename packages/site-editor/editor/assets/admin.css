@@ -1,4 +1,4 @@
-/* Site Editor admin screens. Neutral styling so it suits any customer's site. */
+/* Effiqx Site Editor admin screens. Neutral styling so it suits any customer's site. */
 :root { --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #f8fafc; --accent: #2563eb; --ok: #15803d; --err: #b91c1c; --warn: #b45309; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }

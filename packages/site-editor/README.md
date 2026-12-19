@@ -1,4 +1,4 @@
-# Site Editor
+# Effiqx Site Editor
 
 A small, self-contained editor for static websites. Owners sign in at `yoursite.com/editor/`,
 click any heading, paragraph, button, link or picture on a page, change it, and press **Save**.

@@ -1,19 +1,19 @@
 <?php
 /**
- * Site Editor: edit the text, links and images of a static website in the browser.
+ * Effiqx Site Editor: edit the text, links and images of a static website in the browser.
  * Drop this folder into a site's web root as /editor/. No database needed.
  */
 declare(strict_types=1);
 require __DIR__ . '/lib/App.php';
 require __DIR__ . '/lib/Views.php';
 
-if (PHP_VERSION_ID < 70400) { http_response_code(500); exit('Site Editor needs PHP 7.4 or newer.'); }
+if (PHP_VERSION_ID < 70400) { http_response_code(500); exit('Effiqx Site Editor needs PHP 7.4 or newer.'); }
 
 try {
     App::boot();
 } catch (Throwable $e) {
     http_response_code(500);
-    exit('Site Editor could not start: ' . htmlspecialchars($e->getMessage()));
+    exit('Effiqx Site Editor could not start: ' . htmlspecialchars($e->getMessage()));
 }
 
 $action = $_GET['a'] ?? '';
@@ -167,7 +167,7 @@ switch ($action) {
                 App::checkCsrf($_POST['csrf'] ?? null);
                 $s = App::readJson('settings.json', []);
                 $s['site_name'] = Sanitizer::text((string)($_POST['site_name'] ?? ''), 80) ?: 'Website';
-                $s['tool_name'] = Sanitizer::text((string)($_POST['tool_name'] ?? ''), 80) ?: 'Site Editor';
+                $s['tool_name'] = Sanitizer::text((string)($_POST['tool_name'] ?? ''), 80) ?: 'Effiqx Site Editor';
                 $url = Sanitizer::url((string)($_POST['site_url'] ?? ''));
                 $s['site_url'] = preg_match('#^https?://#', $url) ? rtrim($url, '/') : '';
                 $s['exclude'] = array_values(array_filter(array_map('trim', preg_split('/\R/', (string)($_POST['exclude'] ?? '')))));

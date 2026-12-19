@@ -1,4 +1,4 @@
-/* Site Editor: the editor window (page list, history and the page editor). */
+/* Effiqx Site Editor: the editor window (page list, history and the page editor). */
 (function () {
   'use strict';
   var cfgEl = document.getElementById('eix-config');
