@@ -1,0 +1,185 @@
+{
+    "version": 1,
+    "pages": {
+        "index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "404.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "about/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "contact/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "privacy/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "products/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "resources/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "solutions/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "terms/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "products/swordeix/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "solutions/ai-for-business/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "solutions/cyber-security-check/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "solutions/microsoft-365/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "solutions/process-automation/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        },
+        "solutions/systems-advice/index.html": {
+            "footer/li:10": {
+                "original": {
+                    "html": "Phone: [Phone]"
+                },
+                "value": {
+                    "html": "Phone: 0400 363 009"
+                },
+                "updated": "2026-12-19T21:41:09+11:00",
+                "by": "warren.key@effiqx.com"
+            }
+        }
+    }
+}
