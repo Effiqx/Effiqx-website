@@ -8,3 +8,7 @@ deployment:
     - export DEPLOYPATH=/home/effixqco/site.effiqx.com/
     - /bin/mkdir -p $DEPLOYPATH
     - /bin/cp -R public/. $DEPLOYPATH
+    # Site Editor (packages/site-editor): sign in at /editor/ to edit pages in the browser.
+    # Its accounts, settings and backups live outside the web folder, so deploys never touch them.
+    - /bin/mkdir -p ${DEPLOYPATH}editor
+    - /bin/cp -R packages/site-editor/editor/. ${DEPLOYPATH}editor/

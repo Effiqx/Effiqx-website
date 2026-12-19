@@ -1,0 +1,9 @@
+/* Editor highlights inside the page preview. */
+.eix-unit { cursor: text; outline: 1px dashed transparent; outline-offset: 3px; transition: outline-color .15s; }
+img.eix-unit { cursor: pointer; }
+.eix-unit:hover { outline-color: rgba(37, 99, 235, .75); }
+.eix-shared:hover { outline-color: rgba(234, 88, 12, .9); }
+.eix-selected { outline: 2px solid #2563eb !important; }
+.eix-shared.eix-selected { outline-color: #ea580c !important; }
+.eix-active { cursor: text; caret-color: auto; }
+.eix-active:focus { outline: 2px solid #2563eb; box-shadow: 0 0 0 6px rgba(37, 99, 235, .15); }

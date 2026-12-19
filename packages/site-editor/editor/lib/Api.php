@@ -1,0 +1,196 @@
+<?php
+/** JSON actions used by the page editor. The caller has already checked sign-in and CSRF. */
+final class Api
+{
+    public static function handle(string $action, array $in): array
+    {
+        switch ($action) {
+            case 'save': return self::save($in);
+            case 'upload': return self::upload();
+            case 'restore': return self::restore($in);
+            case 'sync': return self::retrySync();
+        }
+        http_response_code(404);
+        throw new RuntimeException('Unknown action.');
+    }
+
+    /** Clean one change from the browser. Returns only the fields that are allowed for that kind of unit. */
+    private static function clean(array $unit, array $c): array
+    {
+        $out = [];
+        if ($unit['kind'] === 'image') {
+            if (isset($c['src'])) {
+                $src = Sanitizer::url((string)$c['src']);
+                if ($src === '' || preg_match('/^(mailto|tel):/i', $src)) throw new InvalidArgumentException('That image address is not allowed.');
+                $out['src'] = $src;
+            }
+            if (isset($c['alt'])) $out['alt'] = Sanitizer::text((string)$c['alt'], 300);
+            return $out;
+        }
+        if (isset($c['html'])) $out['html'] = Sanitizer::html((string)$c['html']);
+        if (isset($c['href']) && $unit['tag'] === 'a') {
+            $href = Sanitizer::url((string)$c['href']);
+            if ($href === '' && trim((string)$c['href']) !== '') throw new InvalidArgumentException('That link address is not allowed. Use a web address, a page on this site, mailto: or tel:.');
+            $out['href'] = $href;
+        }
+        return $out;
+    }
+
+    private static function save(array $in): array
+    {
+        $rel = (string)($in['page'] ?? '');
+        $file = App::pageFile($rel);
+        if (!$file) throw new InvalidArgumentException('That page cannot be edited.');
+        $changes = is_array($in['changes'] ?? null) ? $in['changes'] : [];
+        $meta = is_array($in['meta'] ?? null) ? $in['meta'] : [];
+        if (count($changes) > 2000) throw new InvalidArgumentException('Too many changes at once.');
+
+        return App::locked(function () use ($rel, $file, $changes, $meta, $in) {
+            $html = (string)file_get_contents($file);
+            if (!hash_equals(sha1($html), (string)($in['hash'] ?? ''))) {
+                http_response_code(409);
+                throw new RuntimeException('This page was changed by someone else (or by a deploy) since you opened it. Copy any text you need, then reload the page.');
+            }
+            $doc = new HtmlUnits($html);
+            $units = $doc->units();
+            $ranges = [];
+            $before = [];
+            $after = [];
+            $shared = [];
+            foreach ($changes as $key => $c) {
+                $key = (string)$key;
+                if (!isset($units[$key]) || !is_array($c)) throw new InvalidArgumentException('Part of the page could not be found. Reload the page and try again.');
+                $u = $units[$key];
+                $clean = self::clean($u, $c);
+                $old = $doc->value($u);
+                $clean = array_filter($clean, function ($v, $k) use ($old) { return !array_key_exists($k, $old) || $old[$k] !== $v; }, ARRAY_FILTER_USE_BOTH);
+                if (!$clean) continue;
+                $ranges = array_merge($ranges, $doc->rangesFor($u, $clean));
+                $before[$key] = array_intersect_key($old, $clean);
+                $after[$key] = $clean;
+                if ($u['shared']) $shared[$key] = ['old' => $before[$key], 'new' => $clean];
+            }
+            $new = HtmlUnits::splice($html, $ranges);
+            $oldMeta = HtmlUnits::getMeta($html);
+            $setMeta = [];
+            foreach (['title' => 200, 'description' => 400] as $k => $max) {
+                if (!isset($meta[$k])) continue;
+                $v = Sanitizer::text((string)$meta[$k], $max);
+                if ($v === $oldMeta[$k]) continue;
+                $setMeta[$k] = $v;
+                $before['meta/' . $k] = ['text' => $oldMeta[$k]];
+                $after['meta/' . $k] = ['text' => $v];
+            }
+            $new = HtmlUnits::setMeta($new, $setMeta);
+            if ($new === $html) return ['ok' => true, 'hash' => sha1($html), 'message' => 'Nothing to save.', 'pages' => 0];
+
+            $writes = [$rel => [$file, $html, $new, $before, $after]];
+            // Header and footer appear on every page: update other pages that show the same content.
+            if ($shared) {
+                foreach (array_keys(App::pages()) as $other) {
+                    if ($other === $rel) continue;
+                    $of = App::pageFile($other);
+                    $oh = (string)file_get_contents($of);
+                    $od = new HtmlUnits($oh);
+                    $ou = $od->units();
+                    $or = []; $ob = []; $oa = [];
+                    foreach ($shared as $key => $s) {
+                        if (!isset($ou[$key])) continue;
+                        $cur = array_intersect_key($od->value($ou[$key]), $s['new']);
+                        if ($cur != $s['old']) continue;
+                        $or = array_merge($or, $od->rangesFor($ou[$key], $s['new']));
+                        $ob[$key] = $s['old'];
+                        $oa[$key] = $s['new'];
+                    }
+                    if ($or) $writes[$other] = [$of, $oh, HtmlUnits::splice($oh, $or), $ob, $oa];
+                }
+            }
+            $sync = [];
+            foreach ($writes as $r => [$f, $oldHtml, $newHtml, $b, $a]) {
+                App::backup($r, $oldHtml, 'Before edit');
+                App::atomicWrite($f, $newHtml);
+                App::recordEdits($r, $b, $a);
+                $sync[$r] = $f;
+            }
+            // Include newly uploaded images used by this save.
+            foreach ($after as $a) {
+                if (empty($a['src'])) continue;
+                $up = self::uploadFileFor($a['src']);
+                if ($up) $sync[App::relPath($up)] = $up;
+            }
+            $n = count($writes);
+            App::log('Saved ' . $rel . ($n > 1 ? " (+" . ($n - 1) . ' pages sharing the header/footer)' : ''));
+            $gh = App::github()->push($sync, 'Site editor: update ' . $rel . ' (' . (App::user()['name'] ?? '') . ')', App::$siteRoot, App::editsJson());
+            return ['ok' => true, 'hash' => sha1($new), 'pages' => $n, 'sync' => $gh,
+                    'message' => $n > 1 ? "Saved. The header/footer change was also made on " . ($n - 1) . " other pages." : 'Saved.'];
+        });
+    }
+
+    /** If $src points at a file in the uploads folder, return its absolute path. */
+    private static function uploadFileFor(string $src): ?string
+    {
+        $prefix = App::siteBase() . '/' . trim(App::$settings['uploads_dir'], '/') . '/';
+        if (strpos($src, $prefix) !== 0) return null;
+        $abs = realpath(App::$siteRoot . '/' . substr($src, strlen(App::siteBase()) + 1));
+        $dir = realpath(App::$siteRoot . '/' . trim(App::$settings['uploads_dir'], '/'));
+        return ($abs && $dir && strpos($abs, $dir . DIRECTORY_SEPARATOR) === 0 && is_file($abs)) ? $abs : null;
+    }
+
+    private static function upload(): array
+    {
+        $f = $_FILES['file'] ?? null;
+        if (!$f || !is_array($f) || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) {
+            $code = $f['error'] ?? -1;
+            throw new InvalidArgumentException(in_array($code, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'That image is too big for this server.' : 'The upload did not arrive. Please try again.');
+        }
+        if ($f['size'] > App::UPLOAD_MAX) throw new InvalidArgumentException('Images must be under 8 MB.');
+        $info = @getimagesize($f['tmp_name']);
+        $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
+        if (!$info || !isset($types[$info[2]])) throw new InvalidArgumentException('Please choose a JPG, PNG, GIF or WebP image.');
+        if (function_exists('finfo_open')) {
+            $mime = finfo_file(finfo_open(FILEINFO_MIME_TYPE), $f['tmp_name']);
+            if (strpos((string)$mime, 'image/') !== 0) throw new InvalidArgumentException('That file is not an image.');
+        }
+        $root = App::$siteRoot . '/' . trim(App::$settings['uploads_dir'], '/');
+        App::ensureDir($root);
+        if (!is_file("$root/.htaccess")) {
+            // Belt and braces: nothing in the uploads folder may ever run as code.
+            file_put_contents("$root/.htaccess", "Options -Indexes -ExecCGI\n<FilesMatch \"\\.(php[0-9]?|phtml|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n");
+        }
+        $dir = $root . '/' . date('Y/m');
+        App::ensureDir($dir);
+        @chmod($dir, 0755);
+        $base = strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', pathinfo((string)$f['name'], PATHINFO_FILENAME)));
+        $base = trim(substr($base, 0, 50), '-') ?: 'image';
+        $name = $base . '-' . bin2hex(random_bytes(3)) . '.' . $types[$info[2]];
+        if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new RuntimeException('Could not store the image.');
+        @chmod("$dir/$name", 0644);
+        App::log('Uploaded ' . App::relPath("$dir/$name"));
+        return ['ok' => true, 'url' => App::siteBase() . '/' . App::relPath("$dir/$name"), 'width' => $info[0], 'height' => $info[1]];
+    }
+
+    private static function restore(array $in): array
+    {
+        $rel = (string)($in['page'] ?? '');
+        $file = App::pageFile($rel);
+        if (!$file) throw new InvalidArgumentException('That page cannot be edited.');
+        $content = App::backupContent($rel, (string)($in['id'] ?? ''));
+        if ($content === null) throw new InvalidArgumentException('That backup no longer exists.');
+        return App::locked(function () use ($rel, $file, $content, $in) {
+            App::backup($rel, (string)file_get_contents($file), 'Before restore');
+            App::atomicWrite($file, $content);
+            App::reconcileEdits($rel, $content);
+            App::log('Restored ' . $rel . ' from ' . $in['id']);
+            $gh = App::github()->push([$rel => $file], 'Site editor: restore ' . $rel . ' (' . (App::user()['name'] ?? '') . ')', App::$siteRoot, App::editsJson());
+            return ['ok' => true, 'message' => 'Restored.', 'sync' => $gh];
+        });
+    }
+
+    private static function retrySync(): array
+    {
+        return App::locked(function () {
+            $gh = App::github()->push([], 'Site editor: sync pending changes', App::$siteRoot, App::editsJson());
+            return ['ok' => $gh['ok'], 'sync' => $gh, 'message' => $gh['message']];
+        });
+    }
+}
