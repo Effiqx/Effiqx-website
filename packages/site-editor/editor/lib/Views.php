@@ -144,7 +144,7 @@ final class Views
            . '<label>Description for screen readers and search engines<textarea id="img-alt" rows="3"></textarea></label></section>'
            . '<section id="p-meta"><h2>Page settings</h2><label>Title in the browser tab and search results<input id="meta-title" maxlength="200" value="' . App::e($meta['title']) . '"></label>'
            . '<label>Search engine description<textarea id="meta-description" rows="4" maxlength="400">' . App::e($meta['description']) . '</textarea></label></section>'
-           . '</aside></div>';
+           . '</aside></div><div id="toast" class="toast" role="alert" hidden></div>';
         self::config(['page' => $rel, 'hash' => sha1($html), 'meta' => $meta]);
         echo '<script src="' . self::asset('admin.js') . '"></script>';
         self::foot();
