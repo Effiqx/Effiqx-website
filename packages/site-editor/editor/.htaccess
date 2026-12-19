@@ -1,4 +1,4 @@
-# Site Editor (Apache / cPanel)
+# Effiqx Site Editor (Apache / cPanel)
 DirectoryIndex index.php
 Options -Indexes
 <IfModule mod_headers.c>

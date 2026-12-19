@@ -36,7 +36,7 @@ final class App
     {
         return [
             'site_name' => 'Website',
-            'tool_name' => 'Site Editor',
+            'tool_name' => 'Effiqx Site Editor',
             'site_url' => '',
             'exclude' => [],
             'uploads_dir' => 'assets/uploads',
@@ -231,7 +231,7 @@ final class App
         $f = self::$dataDir . '/SETUP-CODE.txt';
         if (!is_file($f)) {
             $code = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
-            file_put_contents($f, "Site Editor setup code: $code\n\nType this code on the setup page to create the first admin account.\nThis file is deleted once setup is finished.\n");
+            file_put_contents($f, "Effiqx Site Editor setup code: $code\n\nType this code on the setup page to create the first admin account.\nThis file is deleted once setup is finished.\n");
             @chmod($f, 0600);
         }
         return preg_match('/code: ([A-F0-9]+)/', file_get_contents($f), $m) ? $m[1] : '';

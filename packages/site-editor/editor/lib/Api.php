@@ -120,7 +120,7 @@ final class Api
             }
             $n = count($writes);
             App::log('Saved ' . $rel . ($n > 1 ? " (+" . ($n - 1) . ' pages sharing the header/footer)' : ''));
-            $gh = App::github()->push($sync, 'Site editor: update ' . $rel . ' (' . (App::user()['name'] ?? '') . ')', App::$siteRoot, App::editsJson());
+            $gh = App::github()->push($sync, 'Site editor: update ' . $rel, App::$siteRoot, App::editsJson());
             return ['ok' => true, 'hash' => sha1($new), 'pages' => $n, 'sync' => $gh,
                     'message' => $n > 1 ? "Saved. The header/footer change was also made on " . ($n - 1) . " other pages." : 'Saved.'];
         });
@@ -181,7 +181,7 @@ final class Api
             App::atomicWrite($file, $content);
             App::reconcileEdits($rel, $content);
             App::log('Restored ' . $rel . ' from ' . $in['id']);
-            $gh = App::github()->push([$rel => $file], 'Site editor: restore ' . $rel . ' (' . (App::user()['name'] ?? '') . ')', App::$siteRoot, App::editsJson());
+            $gh = App::github()->push([$rel => $file], 'Site editor: restore ' . $rel, App::$siteRoot, App::editsJson());
             return ['ok' => true, 'message' => 'Restored.', 'sync' => $gh];
         });
     }

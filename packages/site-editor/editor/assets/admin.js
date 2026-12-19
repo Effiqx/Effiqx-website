@@ -1,4 +1,4 @@
-/* Site Editor: the editor window (page list, history and the page editor). */
+/* Effiqx Site Editor: the editor window (page list, history and the page editor). */
 (function () {
   'use strict';
   var cfgEl = document.getElementById('eix-config');
@@ -62,7 +62,19 @@
     $('discard').disabled = saving || !n;
     if (!saving) setStatus(n ? n + ' unsaved change' + (n > 1 ? 's' : '') + '. Press Save changes when you are ready.' : 'Click any words or picture on the page to change them.');
   }
-  function setStatus(t, kind) { status.textContent = t; status.className = 'status' + (kind ? ' ' + kind : ''); }
+  var toastTimer = null;
+  function setStatus(t, kind) {
+    status.textContent = t;
+    status.className = 'status' + (kind ? ' ' + kind : '');
+    // Results also pop up beside the Save button, so they can't be missed.
+    if (!kind) return;
+    var toast = $('toast');
+    toast.textContent = t;
+    toast.className = 'toast ' + kind;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    if (kind === 'ok') toastTimer = setTimeout(function () { toast.hidden = true; }, 8000);
+  }
   function toFrame(msg) { frame.contentWindow.postMessage(Object.assign({ eix: true }, msg), location.origin); }
   function change(key, field, value) { changes[key] = changes[key] || {}; changes[key][field] = value; refresh(); }
   function show(id) { ['p-help', 'p-text', 'p-image'].forEach(function (s) { $(s).hidden = s !== id; }); }
@@ -149,7 +161,8 @@
     if (!dirty() || saving) return;
     saving = true;
     refresh();
-    setStatus('Saving…');
+    setStatus('Saving… this can take a few seconds while it is copied to GitHub.');
+    $('toast').hidden = true;
     toFrame({ type: 'deselect' });
     api('save', { page: cfg.page, hash: hash, changes: changes, meta: meta }).then(function (d) {
       saving = false;
@@ -176,6 +189,8 @@
     frame.contentWindow.location.reload();
     refresh();
   });
+
+  $('toast').addEventListener('click', function () { this.hidden = true; });
 
   $('page-switch').addEventListener('change', function () {
     if (dirty() && !confirm('You have unsaved changes. Leave this page without saving?')) { this.value = cfg.page; return; }

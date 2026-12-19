@@ -12,8 +12,8 @@ SharePoint: Effiqx Website > Project Management > Planning and Requirements.
 - `public/` – the finished website (plain HTML, CSS and a little JavaScript). This is what gets uploaded.
 - `tools/build.py` – generates every page in `public/` from one shared header, footer and page list.
 - `.cpanel.yml` – tells cPanel where to copy the site when you deploy.
-- `packages/site-editor/` – the Site Editor, a standalone package that lets you edit the site in the browser at `/editor/`. It can be reused on other sites (see its README).
-- `content/editor-edits.json` – created by the Site Editor's GitHub sync: a log of changes made in the editor, re-applied by `tools/build.py` so a rebuild keeps them.
+- `packages/site-editor/` – the Effiqx Site Editor, a standalone package that lets you edit the site in the browser at `/editor/`. It can be reused on other sites (see its README).
+- `content/editor-edits.json` – created by the Effiqx Site Editor's GitHub sync: a log of changes made in the editor, re-applied by `tools/build.py` so a rebuild keeps them.
 
 ## Pages
 
@@ -28,7 +28,7 @@ Changes go live straight away (and are copied to GitHub once GitHub sync is set 
 **Layout, styling and new pages:**
 
 1. Edit `tools/build.py` (or `public/assets/css/site.css` for styling).
-2. Run `python3 tools/build.py`. It re-applies changes made in the Site Editor.
+2. Run `python3 tools/build.py`. It re-applies changes made in the Effiqx Site Editor.
 3. Commit and push to `main`.
 
 ## Deploying with cPanel (VentraIP)
