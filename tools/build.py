@@ -377,6 +377,18 @@ def build():
          '<section class="section"><div class="wrap"><h1>Page not found</h1><p class="lead">Sorry, that page doesn\'t exist.</p><a class="btn btn--primary" href="/">Go to the home page</a></div></section>')
 
 
+def apply_editor_changes():
+    """Put back text and pictures changed in the Site Editor, so a rebuild never undoes them.
+    The editor commits its log to content/editor-edits.json (see packages/site-editor)."""
+    import subprocess
+    import sys
+    edits = ROOT / "content" / "editor-edits.json"
+    if edits.is_file():
+        subprocess.run([sys.executable, str(ROOT / "packages" / "site-editor" / "tools" / "apply_edits.py"),
+                        "--site", str(OUT), "--edits", str(edits)], check=True)
+
+
 if __name__ == "__main__":
     build()
+    apply_editor_changes()
     print("Built", sum(1 for _ in OUT.rglob("*.html")), "pages into", OUT)
