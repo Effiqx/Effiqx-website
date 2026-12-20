@@ -10,7 +10,7 @@ require_once __DIR__ . '/GitHubSync.php';
 
 final class App
 {
-    const VERSION = '0.1.0';
+    const VERSION = '0.2.0';
     const SESSION_IDLE = 7200;      // sign out after 2 hours idle
     const LOGIN_LIMIT = 5;          // failed sign-ins allowed ...
     const LOGIN_WINDOW = 900;       // ... per 15 minutes per address

@@ -39,6 +39,13 @@ final class Sanitizer
         foreach ($n->childNodes as $c) $inner .= self::node($c);
         // Browsers wrap new lines in <div> or <p>: turn those into line breaks.
         if (in_array($tag, ['div', 'p'], true)) return ($inner === '' ? '' : '<br>' . $inner);
+        if ($tag === 'span' || $tag === 'font') {
+            // Coloured words: keep only a plain colour (a theme colour, hex or rgb).
+            $c = $tag === 'font' ? $n->getAttribute('color')
+                : (preg_match('/^\s*color\s*:\s*([^;]+?)\s*;?\s*$/i', $n->getAttribute('style'), $m) ? $m[1] : '');
+            $c = self::colour($c);
+            return ($c === '' || $inner === '') ? $inner : '<span style="color:' . htmlspecialchars($c, ENT_QUOTES, 'UTF-8') . '">' . $inner . '</span>';
+        }
         if (!in_array($tag, self::ALLOWED, true)) return $inner;
         if ($tag === 'br') return '<br>';
         if ($tag === 'a') {
@@ -63,6 +70,13 @@ final class Sanitizer
         }
         if (strpos($u, '//') === 0) return 'https:' . $u;
         return $u; // relative: /page, page.html, #anchor, ?q
+    }
+
+    public static function colour(string $c): string
+    {
+        $c = trim($c);
+        $ok = preg_match('/^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)|var\(--[A-Za-z0-9_-]+\))$/', $c);
+        return $ok ? $c : '';
     }
 
     public static function text(string $s, int $max = 500): string

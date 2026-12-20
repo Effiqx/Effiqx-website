@@ -9,6 +9,7 @@ final class Api
             case 'upload': return self::upload();
             case 'restore': return self::restore($in);
             case 'sync': return self::retrySync();
+            case 'colours': return self::saveColours($in);
         }
         http_response_code(404);
         throw new RuntimeException('Unknown action.');
@@ -192,5 +193,72 @@ final class Api
             $gh = App::github()->push([], 'Site editor: sync pending changes', App::$siteRoot, App::editsJson());
             return ['ok' => $gh['ok'], 'sync' => $gh, 'message' => $gh['message']];
         });
+    }
+
+    private static function saveColours(array $in): array
+    {
+        require_once __DIR__ . '/ThemeCss.php';
+        $rel = (string)($in['file'] ?? '');
+        $file = ThemeCss::file($rel);
+        if (!$file) throw new InvalidArgumentException('That style file cannot be edited.');
+        $rel = App::relPath($file);
+        $vars = is_array($in['vars'] ?? null) ? $in['vars'] : [];
+        return App::locked(function () use ($rel, $file, $vars, $in) {
+            $css = (string)file_get_contents($file);
+            if (!hash_equals(sha1($css), (string)($in['hash'] ?? ''))) {
+                http_response_code(409);
+                throw new RuntimeException('The colours were changed somewhere else since you opened this page. Reload and try again.');
+            }
+            $found = ThemeCss::parse($css);
+            $ranges = [];
+            foreach ($vars as $name => $tokens) {
+                if (!isset($found[$name]) || !is_array($tokens) || count($tokens) !== count($found[$name]['tokens'])) {
+                    throw new InvalidArgumentException('A colour could not be found. Reload the page and try again.');
+                }
+                foreach ($tokens as $t) {
+                    if (!is_string($t) || !ThemeCss::validColour($t)) throw new InvalidArgumentException('That is not a colour the editor can save.');
+                }
+                $new = ThemeCss::rebuild($found[$name]['value'], array_map('trim', $tokens));
+                if ($new !== $found[$name]['value']) $ranges[] = [$found[$name]['start'], $found[$name]['end'], $new];
+            }
+            if (!$ranges) return ['ok' => true, 'hash' => sha1($css), 'message' => 'Nothing to save.'];
+            $newCss = HtmlUnits::splice($css, $ranges);
+            App::backup($rel, $css, 'Before colour change');
+            App::atomicWrite($file, $newCss);
+            $sync = [$rel => $file];
+            // Pages link the style file as site.css?v=<hash>: update it so browsers fetch the new colours straight away.
+            $v = substr(sha1($newCss), 0, 8);
+            foreach (array_keys(App::pages()) as $page) {
+                $pf = App::pageFile($page);
+                $html = (string)file_get_contents($pf);
+                $dir = trim(dirname('/' . $page), '/');
+                $newHtml = preg_replace_callback('/(href\s*=\s*["\'])([^"\'?#]+\.css)\?v=[A-Za-z0-9._-]*(["\'])/i', function ($m) use ($rel, $dir, $v) {
+                    return self::resolve($m[2], $dir) === $rel ? $m[1] . $m[2] . '?v=' . $v . $m[3] : $m[0];
+                }, $html);
+                if ($newHtml !== $html) { App::atomicWrite($pf, $newHtml); $sync[$page] = $pf; }
+            }
+            App::log('Changed colours in ' . $rel);
+            $gh = App::github()->push($sync, 'Site editor: change colours', App::$siteRoot, App::editsJson());
+            return ['ok' => true, 'hash' => sha1($newCss), 'message' => 'Colours saved.', 'sync' => $gh];
+        });
+    }
+
+    /** Resolve a link from a page in $dir to a site-relative path. */
+    private static function resolve(string $href, string $dir): string
+    {
+        $base = App::siteBase();
+        if (preg_match('#^https?://#i', $href)) return '';
+        if ($href[0] === '/') {
+            if ($base !== '' && strpos($href, $base . '/') !== 0) return '';
+            $path = substr($href, strlen($base) + 1);
+        } else {
+            $path = ($dir === '' ? '' : $dir . '/') . $href;
+        }
+        $out = [];
+        foreach (explode('/', $path) as $seg) {
+            if ($seg === '' || $seg === '.') continue;
+            if ($seg === '..') array_pop($out); else $out[] = $seg;
+        }
+        return implode('/', $out);
     }
 }

@@ -51,3 +51,15 @@ label.file { text-align: center; } label.file input { display: none; }
 @media (max-width: 800px) { .editor { flex-direction: column; } .panel { width: auto; max-height: 45vh; border-left: 0; border-top: 1px solid var(--line); } }
 #toast { position: fixed; top: 58px; right: 16px; max-width: 420px; padding: 14px 18px; border-radius: 10px; font-weight: 500; box-shadow: 0 8px 24px rgba(15, 23, 42, .25); z-index: 10; cursor: pointer; }
 #toast.ok { background: #15803d; color: #fff; } #toast.warn { background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; } #toast.err { background: #b91c1c; color: #fff; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; padding: 0; }
+.swatch:hover { border-color: var(--accent); transform: scale(1.1); }
+.colour-pick { position: relative; overflow: hidden; } .colour-pick input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.panel h3 { font-size: 15px; margin: 18px 0 2px; }
+.colour-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.colour-label { font-weight: 600; margin-bottom: 6px; }
+.colour-input { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.colour-input input[type=color] { width: 44px; height: 36px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; flex: none; }
+.colour-input input.colour-code { width: 96px; margin: 0; padding: 6px 8px; font-family: ui-monospace, monospace; font-size: 14px; flex: none; }
+.colour-input input[type=range] { flex: 1; min-width: 60px; }
+.bar strong { margin: 0 6px; }

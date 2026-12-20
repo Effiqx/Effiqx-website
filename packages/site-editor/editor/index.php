@@ -102,7 +102,7 @@ switch ($action) {
         $file = App::pageFile($page);
         if (!$file) { http_response_code(404); exit('Page not found.'); }
         header("Content-Security-Policy: frame-ancestors 'self'");
-        Views::preview($page, (string)file_get_contents($file));
+        Views::preview($page, (string)file_get_contents($file), isset($_GET['plain']));
         break;
 
     case 'edit':
@@ -122,6 +122,11 @@ switch ($action) {
             break;
         }
         Views::history($page);
+        break;
+
+    case 'colours':
+        if (!App::isAdmin()) { http_response_code(403); Views::message('Admins only', 'Only an admin can change the website colours.'); break; }
+        Views::colours((string)($_GET['file'] ?? ''));
         break;
 
     case 'users':

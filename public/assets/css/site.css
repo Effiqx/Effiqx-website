@@ -4,9 +4,12 @@
 /* Effiqx website – base styles.
    No graphics are applied yet: every image or background slot is a labelled
    placeholder (.slot) to be replaced with artwork supplied by Effiqx. */
+/* site-editor-colors: --bg=Page background; --bg-2=Alternate section background; --header=Top menu bar background; --heading=Headings and highlighted text;
+   --text=Main text; --muted=Secondary text; --cyan=Accent: cyan (labels and links); --blue=Accent: blue; --magenta=Accent: purple;
+   --grad=Button and highlight gradient; --panel=Card background; --line=Borders and dividers */
 :root{
   --bg:#05061A; --bg-2:#0B0D26; --panel:rgba(255,255,255,.04); --line:rgba(255,255,255,.12);
-  --text:#E8EAFF; --muted:#B4BAE0; --cyan:#00E5FF; --blue:#2D6BFF; --magenta:#B21CFF;
+  --text:#E8EAFF; --muted:#B4BAE0; --heading:#FFFFFF; --header:rgba(5,6,26,.92); --cyan:#00E5FF; --blue:#2D6BFF; --magenta:#B21CFF;
   --grad:linear-gradient(90deg,#00C8FF,#2D5BFF 50%,#A61CFF);
   --radius:16px; --max:1180px;
   --head:"Montserrat",system-ui,sans-serif; --display:"Effiqx","Montserrat",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
@@ -15,8 +18,8 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased}
 img{max-width:100%;height:auto}
-a{color:var(--cyan)} a:hover{color:#fff}
-h1,h2,h3{font-family:var(--display);font-weight:500;color:#fff;line-height:1.15;margin:0 0 .5em}
+a{color:var(--cyan)} a:hover{color:var(--heading)}
+h1,h2,h3{font-family:var(--display);font-weight:500;color:var(--heading);line-height:1.15;margin:0 0 .5em}
 h1{font-size:clamp(1.9rem,4.4vw,3.1rem);font-weight:500}
 h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:500}
 h3{font-size:1.1rem;font-weight:500}
@@ -31,13 +34,13 @@ p{margin:0 0 1em}
 .skip:focus{left:8px}
 
 /* Header */
-.site-header{position:sticky;top:0;z-index:50;background:rgba(5,6,26,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.site-header{position:sticky;top:0;z-index:50;background:var(--header);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font:700 1.3rem var(--display);letter-spacing:.04em}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--heading);font:700 1.3rem var(--display);letter-spacing:.04em}
 .brand .slot{width:40px;height:40px;min-height:0;font-size:.62rem;padding:2px;border-radius:10px;border-width:1.5px}
 .nav{display:flex;align-items:center;gap:28px}
 .nav a{color:var(--muted);text-decoration:none;font-weight:500}
-.nav a:hover,.nav a[aria-current="page"],.nav a.btn--primary{color:#fff}
+.nav a:hover,.nav a[aria-current="page"],.nav a.btn--primary{color:var(--heading)}
 .menu-btn{display:none;background:none;border:1px solid var(--line);color:#fff;border-radius:10px;min-width:44px;min-height:44px;font:600 .9rem var(--body)}
 @media (max-width:880px){
   .menu-btn{display:block}
@@ -90,13 +93,13 @@ p{margin:0 0 1em}
 .cta{background:linear-gradient(120deg,rgba(0,229,255,.10),rgba(45,91,255,.10) 50%,rgba(178,28,255,.14));border:1px solid rgba(127,160,255,.25);border-radius:24px;padding:48px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
 .cta h2{margin:0}
 .faq details{border-bottom:1px solid var(--line);padding:16px 0}
-.faq summary{cursor:pointer;font-weight:600;color:#fff;min-height:44px;display:flex;align-items:center}
+.faq summary{cursor:pointer;font-weight:600;color:var(--heading);min-height:44px;display:flex;align-items:center}
 .faq p{color:var(--muted);margin:8px 0 0}
 .note{border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--panel);color:var(--muted);font-size:.95rem}
 
 /* Forms */
 form .field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
-label{font-weight:600;color:#fff}
+label{font-weight:600;color:var(--heading)}
 input,textarea,select{font:inherit;color:var(--text);background:#0E1130;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--cyan);outline-offset:1px}
 .form-status{margin-top:12px;color:#9FEFFF}
@@ -107,7 +110,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--cyan);outline-of
 .site-footer h3{font-size:1rem}
 .site-footer ul{list-style:none;padding:0;margin:0}
 .site-footer li{padding:4px 0}
-.site-footer a{color:var(--muted);text-decoration:none}.site-footer a:hover{color:#fff}
+.site-footer a{color:var(--muted);text-decoration:none}.site-footer a:hover{color:var(--heading)}
 .tagline{display:flex;align-items:center;justify-content:center;gap:14px;font:600 .8rem var(--head);letter-spacing:.28em;color:var(--text);text-align:center;margin:24px 0 12px}
 .tagline::before,.tagline::after{content:"";width:40px;height:2px;border-radius:2px;background:var(--cyan)}
 .tagline::after{background:var(--magenta)}

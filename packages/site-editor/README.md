@@ -45,6 +45,14 @@ Inside `<main>`, `<header>` and `<footer>`:
 - Link and button destinations.
 - Pictures (`<img>`): replace by uploading or by address, and edit the description (alt text).
 - Each page's title and search description.
+- The colour of selected words, using the website's own colours or any other colour.
+- **Colours page** (admins): the website's colours, with a live preview. The editor lists the CSS variables in `:root { ... }`
+  that hold colours (hex, `rgb()`, `rgba()`, including colours inside gradients). Give them friendly names, and choose which
+  appear, with a comment in the CSS file:
+
+  ```css
+  /* site-editor-colors: --bg=Page background; --text=Main text; --accent=Buttons and links */
+  ```
 
 Header and footer parts are shown with an orange outline: changing them changes every page that has the same content there.
 

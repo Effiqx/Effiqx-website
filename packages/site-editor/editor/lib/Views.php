@@ -22,7 +22,7 @@ final class Views
         $u = App::user();
         echo '<header class="top"><a class="brand" href="./">' . App::e(App::$settings['tool_name']) . '<small>' . App::e(App::$settings['site_name']) . '</small></a><nav>'
            . '<a href="./">Pages</a>';
-        if (App::isAdmin()) echo '<a href="?a=users">Users</a><a href="?a=settings">Settings</a>';
+        if (App::isAdmin()) echo '<a href="?a=colours">Colours</a><a href="?a=users">Users</a><a href="?a=settings">Settings</a>';
         echo '<a href="?a=account">' . App::e($u['name']) . '</a>'
            . '<form method="post" action="?a=logout"><input type="hidden" name="csrf" value="' . App::csrf() . '"><button class="link">Sign out</button></form>'
            . '</nav></header>';
@@ -136,6 +136,8 @@ final class Views
            . '<section id="p-help"><h2>How to edit</h2><ol><li>Click any heading, paragraph, button or link to change its words.</li><li>Click a picture to replace it.</li><li>Press <b>Save changes</b> when you are done. Nothing changes on the live site until you save.</li></ol><p class="muted">Parts with a dashed outline in orange appear on every page (the header and footer). Changing them changes every page.</p></section>'
            . '<section id="p-text" hidden><h2>Text</h2><p class="shared-note" hidden>This appears on every page. Saving changes it everywhere.</p>'
            . '<div class="tools"><button class="btn small" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button class="btn small" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button class="btn small" data-cmd="link">Add link</button><button class="btn small" data-cmd="unlink">Remove link</button><button class="btn small" data-cmd="removeFormat">Plain text</button></div>'
+           . '<h3>Text colour</h3><p class="muted">Select some words first, or colour the whole item.</p><div class="swatches" id="swatches"></div>'
+           . '<div class="tools"><label class="btn small colour-pick">Other colour<input type="color" id="custom-colour" value="#ffffff"></label><button class="btn small" data-cmd="uncolor">Remove colour</button></div>'
            . '<p class="muted">Press Enter to finish, Shift+Enter for a new line.</p>'
            . '<label id="href-wrap" hidden>Button or link goes to<input id="href" placeholder="/contact/ or https://…"></label></section>'
            . '<section id="p-image" hidden><h2>Picture</h2><p class="shared-note" hidden>This appears on every page. Saving changes it everywhere.</p><img id="img-preview" alt="">'
@@ -145,22 +147,22 @@ final class Views
            . '<section id="p-meta"><h2>Page settings</h2><label>Title in the browser tab and search results<input id="meta-title" maxlength="200" value="' . App::e($meta['title']) . '"></label>'
            . '<label>Search engine description<textarea id="meta-description" rows="4" maxlength="400">' . App::e($meta['description']) . '</textarea></label></section>'
            . '</aside></div><div id="toast" class="toast" role="alert" hidden></div>';
-        self::config(['page' => $rel, 'hash' => sha1($html), 'meta' => $meta]);
+        self::config(['page' => $rel, 'hash' => sha1($html), 'meta' => $meta, 'swatches' => self::swatches()]);
         echo '<script src="' . self::asset('admin.js') . '"></script>';
         self::foot();
     }
 
     /** The page itself, marked up for the overlay. Served inside the editor's iframe only. */
-    public static function preview(string $rel, string $html): void
+    public static function preview(string $rel, string $html, bool $plain = false): void
     {
         $doc = new HtmlUnits($html);
-        $out = $doc->annotate();
+        $out = $plain ? $html : $doc->annotate();
         $dir = trim(dirname('/' . $rel), '/');
         $base = App::siteBase() . '/' . ($dir === '' ? '' : $dir . '/');
         $ed = App::basePath() . '/';
-        $inject = '<base href="' . App::e($base) . '"><link rel="stylesheet" href="' . App::e($ed . self::asset('overlay.css')) . '">';
+        $inject = '<base href="' . App::e($base) . '">' . ($plain ? '' : '<link rel="stylesheet" href="' . App::e($ed . self::asset('overlay.css')) . '">');
         $out = preg_match('/<head[^>]*>/i', $out) ? preg_replace('/<head[^>]*>/i', '$0' . $inject, $out, 1) : $inject . $out;
-        $script = '<script src="' . App::e($ed . self::asset('overlay.js')) . '"></script>';
+        $script = $plain ? '' : '<script src="' . App::e($ed . self::asset('overlay.js')) . '"></script>';
         $out = stripos($out, '</body>') !== false ? preg_replace('/<\/body>/i', $script . '</body>', $out, 1) : $out . $script;
         header('Content-Type: text/html; charset=utf-8');
         echo $out;
@@ -252,6 +254,55 @@ final class Views
            . '<p class="muted">Create a fine-grained token on GitHub (Settings &gt; Developer settings &gt; Fine-grained tokens) for this one repository, with <b>Contents: Read and write</b>. It is stored only on this server, outside the website folder.</p>'
            . '<button class="btn primary">Save settings</button></form>'
            . '<p class="muted">Version ' . App::VERSION . ' · Data folder: <code>' . App::e(App::$dataDir) . '</code></p></main>';
+        self::foot();
+    }
+
+    /** Single-colour theme settings, offered as one-click text colours. */
+    private static function swatches(): array
+    {
+        require_once __DIR__ . '/ThemeCss.php';
+        $out = [];
+        foreach (ThemeCss::files() as $f) {
+            foreach (ThemeCss::parse((string)file_get_contents(ThemeCss::file($f))) as $name => $v) {
+                if (count($v['tokens']) === 1 && trim($v['value']) === $v['tokens'][0] && stripos($v['value'], 'rgba') === false) {
+                    $out[] = ['name' => $name, 'label' => $v['label'], 'colour' => $v['value']];
+                }
+            }
+        }
+        return array_slice($out, 0, 16);
+    }
+
+    public static function colours(string $rel): void
+    {
+        require_once __DIR__ . '/ThemeCss.php';
+        $files = ThemeCss::files();
+        self::head('Colours', 'editing');
+        echo '<header class="bar"><a class="btn small" href="./" data-leave>← Pages</a><strong>Colours</strong>';
+        if (count($files) > 1) {
+            echo '<select id="css-switch" aria-label="Style file">';
+            foreach ($files as $f) echo '<option value="' . App::e($f) . '"' . ($f === $rel ? ' selected' : '') . '>' . App::e($f) . '</option>';
+            echo '</select>';
+        }
+        echo '<span id="status" class="status" role="status" aria-live="polite">Pick a colour to see it on the page. Nothing changes on the live site until you save.</span>'
+           . '<button class="btn small" id="discard" disabled>Undo all</button><button class="btn small primary" id="save" disabled>Save colours</button></header>';
+        if (!$files) {
+            echo '<main class="wrap"><p>This website\'s style files don\'t list any colour settings that the editor can change.</p>'
+               . '<p class="muted">Site builders: declare colours as CSS variables in <code>:root { --name: #hex; }</code>.</p></main>';
+            self::foot();
+            return;
+        }
+        $rel = in_array($rel, $files, true) ? $rel : $files[0];
+        $css = (string)file_get_contents(ThemeCss::file($rel));
+        $vars = [];
+        foreach (ThemeCss::parse($css) as $name => $v) $vars[$name] = ['label' => $v['label'], 'value' => $v['value'], 'tokens' => $v['tokens']];
+        $pages = App::pages();
+        echo '<div class="editor"><iframe id="frame" title="Page preview" src="?a=preview&amp;plain=1&amp;page=' . App::e(rawurlencode((string)array_key_first($pages))) . '"></iframe>'
+           . '<aside class="panel"><h2>Website colours</h2><p class="muted">These colours are used across every page.</p><div id="colour-list"></div>'
+           . '<label>Preview page<select id="preview-page">';
+        foreach ($pages as $r => $p) echo '<option value="' . App::e($r) . '">' . App::e($p['title']) . '</option>';
+        echo '</select></label></aside></div><div id="toast" class="toast" role="alert" hidden></div>';
+        self::config(['file' => $rel, 'hash' => sha1($css), 'vars' => $vars]);
+        echo '<script src="' . self::asset('colours.js') . '"></script>';
         self::foot();
     }
 }

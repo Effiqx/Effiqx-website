@@ -44,6 +44,36 @@
     }
     send(Object.assign({ type: 'select' }, info(el)));
   }
+  // The selection inside the item being edited, or the whole item if nothing is selected.
+  function rangeInActive() {
+    var sel = window.getSelection();
+    var r = sel.rangeCount ? sel.getRangeAt(0) : null;
+    if (!r || r.collapsed || !active.contains(r.commonAncestorContainer)) {
+      r = document.createRange();
+      r.selectNodeContents(active);
+    }
+    return r;
+  }
+  function unwrap(el) { while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); el.remove(); }
+  function colour(value) {
+    if (!value) return;
+    var r = rangeInActive();
+    var span = document.createElement('span');
+    span.style.color = value;
+    span.appendChild(r.extractContents());
+    span.querySelectorAll('span[style]').forEach(function (s) { s.style.color = ''; if (!s.getAttribute('style')) unwrap(s); });
+    r.insertNode(span);
+    active.querySelectorAll('span').forEach(function (s) { if (!s.textContent) s.remove(); });
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    var keep = document.createRange();
+    keep.selectNodeContents(span);
+    sel.addRange(keep);
+  }
+  function uncolour() {
+    var r = rangeInActive();
+    active.querySelectorAll('span[style], font[color]').forEach(function (s) { if (r.intersectsNode(s)) unwrap(s); });
+  }
   function changed(el) { send({ type: 'change', key: el.getAttribute('data-eix-key'), html: el.innerHTML }); }
 
   document.querySelectorAll('[data-eix-key]').forEach(function (el) {
@@ -84,7 +114,11 @@
     var el = d.key ? document.querySelector('[data-eix-key="' + CSS.escape(d.key) + '"]') : active;
     if (d.type === 'cmd' && active) {
       active.focus();
-      if (d.cmd === 'link') {
+      if (d.cmd === 'color') {
+        colour(d.value);
+      } else if (d.cmd === 'uncolor') {
+        uncolour();
+      } else if (d.cmd === 'link') {
         if (!d.value) return;
         document.execCommand('createLink', false, d.value);
       } else {

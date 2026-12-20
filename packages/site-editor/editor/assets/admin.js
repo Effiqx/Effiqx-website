@@ -116,6 +116,20 @@
     });
   });
 
+  // Text colour: theme colours (they follow later colour changes) and any other colour.
+  (cfg.swatches || []).forEach(function (sw) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.title = sw.label;
+    b.setAttribute('aria-label', 'Colour: ' + sw.label);
+    b.style.background = sw.colour;
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () { toFrame({ type: 'cmd', cmd: 'color', value: 'var(' + sw.name + ')' }); });
+    $('swatches').appendChild(b);
+  });
+  $('custom-colour').addEventListener('change', function () { toFrame({ type: 'cmd', cmd: 'color', value: this.value }); });
+
   $('href').addEventListener('input', function () {
     if (!current) return;
     change(current.key, 'href', this.value);
