@@ -60,6 +60,7 @@
   function refresh() {
     var n = Object.keys(changes).length + Object.keys(meta).length;
     $('save').disabled = saving || !n;
+    if ($('undo')) updateUndo();
     $('discard').disabled = saving || !n;
     if (!saving) setStatus(n ? n + ' unsaved change' + (n > 1 ? 's' : '') + '. Press Save changes when you are ready.' : 'Click any words or picture on the page to change them.');
   }
@@ -75,8 +76,55 @@
     if (kind !== 'err') toastTimer = setTimeout(function () { toast.hidden = true; }, kind === 'ok' ? 8000 : 15000);
   }
   $('toast').addEventListener('click', function () { this.hidden = true; });
+  // Undo and redo. Each step keeps the list of changes and, in the page preview, a copy of the page.
+  var undoStack = [], redoStack = [], snapN = 0, lastRec = { k: null, t: 0 };
+  function stateCopy() { return JSON.stringify({ changes: changes, meta: meta }); }
+  function updateUndo() {
+    $('undo').disabled = saving || !undoStack.length;
+    $('redo').disabled = saving || !redoStack.length;
+  }
+  function dropRedo() { redoStack.forEach(function (x) { toFrame({ type: 'forget', id: x.id }); }); redoStack = []; }
+  function pushUndo(id) {
+    undoStack.push({ id: id, state: stateCopy() });
+    if (undoStack.length > 100) toFrame({ type: 'forget', id: undoStack.shift().id });
+    dropRedo();
+    updateUndo();
+  }
+  // Called just before the editor window changes something. Steps with the same group close together are merged.
+  function record(group) {
+    var now = Date.now();
+    if (group && lastRec.k === group && now - lastRec.t < 1500) { lastRec.t = now; return; }
+    lastRec = { k: group, t: now };
+    var id = 'p' + (++snapN);
+    toFrame({ type: 'snap', id: id });
+    pushUndo(id);
+  }
+  function step(from, to) {
+    if (!from.length || saving) return;
+    var e = from.pop();
+    var id = 'p' + (++snapN);
+    toFrame({ type: 'snap', id: id });
+    to.push({ id: id, state: stateCopy() });
+    var st = JSON.parse(e.state);
+    changes = st.changes;
+    meta = st.meta;
+    ['title', 'description'].forEach(function (k) { $('meta-' + k).value = meta[k] !== undefined ? meta[k] : cfg.meta[k]; });
+    toFrame({ type: 'restore', id: e.id });
+    lastRec = { k: null, t: 0 };
+    current = null;
+    closeMenus();
+    $('link-box').hidden = true;
+    show('p-help');
+    ribbon(false);
+    refresh();
+    updateUndo();
+  }
+  function undo() { step(undoStack, redoStack); }
+  function redo() { step(redoStack, undoStack); }
+  function clearUndo() { undoStack = []; redoStack = []; lastRec = { k: null, t: 0 }; updateUndo(); }
+
   function toFrame(msg) { frame.contentWindow.postMessage(Object.assign({ eix: true }, msg), location.origin); }
-  function cmd(name, value, extra) { toFrame(Object.assign({ type: 'cmd', cmd: name, value: value }, extra || {})); }
+  function cmd(name, value, extra) { record(null); toFrame(Object.assign({ type: 'cmd', cmd: name, value: value }, extra || {})); }
   function change(key, field, value) {
     changes[key] = changes[key] || {};
     if (field === 'block') changes[key] = { block: value };
@@ -150,6 +198,13 @@
       $('link-blank').checked = d.blank;
       $('link-remove').hidden = false;
       $('link-box').hidden = false;
+    } else if (d.type === 'snapped') {
+      lastRec = { k: null, t: 0 };
+      pushUndo(d.id);
+    } else if (d.type === 'key-undo') {
+      undo();
+    } else if (d.type === 'key-redo') {
+      redo();
     } else if (d.type === 'notice') {
       setStatus(d.text, 'warn');
     }
@@ -170,7 +225,7 @@
         $('link-href').focus();
         return;
       }
-      if (c === 'remove' && !confirm('Remove this section from the page? (You can still use Undo all before saving.)')) return;
+      if (c === 'remove' && !confirm('Remove this section from the page? (You can use Undo to bring it back.)')) return;
       cmd(c, v);
     });
   });
@@ -216,11 +271,13 @@
   // Buttons and links that are their own part of the page
   $('href').addEventListener('input', function () {
     if (!current) return;
+    record('href:' + current.key);
     change(current.key, 'href', this.value);
     toFrame({ type: 'set-href', key: current.key, value: this.value });
   });
   $('href-blank').addEventListener('change', function () {
     if (!current) return;
+    record(null);
     change(current.key, 'target', this.checked ? '_blank' : '');
     toFrame({ type: 'set-href', key: current.key, blank: this.checked });
   });
@@ -241,17 +298,20 @@
   // Pictures
   $('img-src').addEventListener('change', function () {
     if (!current) return;
+    record(null);
     change(current.key, 'src', this.value);
     toFrame({ type: 'set-image', key: current.key, src: this.value });
     $('img-preview').src = this.value;
   });
   $('img-alt').addEventListener('input', function () {
     if (!current) return;
+    record('alt:' + current.key);
     change(current.key, 'alt', this.value);
     toFrame({ type: 'set-image', key: current.key, alt: this.value });
   });
   function setSize(w) {
     if (!current) return;
+    record('size:' + current.key);
     change(current.key, 'width', w);
     toFrame({ type: 'set-image', key: current.key, width: w });
     $('img-size-label').textContent = w ? w + '% of the space available' : 'automatic';
@@ -269,6 +329,7 @@
     api('upload', fd, true).then(function (d) {
       input.value = '';
       if (!d.ok) { setStatus(d.error, 'err'); return; }
+      record(null);
       change(key, 'src', d.url);
       toFrame({ type: 'set-image', key: key, src: d.url });
       if (current && current.key === key) { $('img-src').value = d.url; $('img-preview').src = d.url; }
@@ -278,6 +339,7 @@
 
   ['title', 'description'].forEach(function (k) {
     $('meta-' + k).addEventListener('input', function () {
+      record('meta:' + k);
       if (this.value === cfg.meta[k]) delete meta[k]; else meta[k] = this.value;
       refresh();
     });
@@ -295,6 +357,7 @@
       if (!d.ok) { refresh(); setStatus(d.error || 'Saving failed.', 'err'); return; }
       hash = d.hash;
       changes = {};
+      clearUndo();
       Object.keys(meta).forEach(function (k) { cfg.meta[k] = $('meta-' + k).value; });
       meta = {};
       refresh();
@@ -307,8 +370,17 @@
     });
   });
 
+  $('undo').addEventListener('click', undo);
+  $('redo').addEventListener('click', redo);
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest('input, textarea, select')) return;
+    var k = e.key.toLowerCase();
+    if (k === 'z' || k === 'y') { e.preventDefault(); if (k === 'y' || e.shiftKey) redo(); else undo(); }
+  });
+
   $('discard').addEventListener('click', function () {
     if (!confirm('Undo all changes since your last save?')) return;
+    clearUndo();
     changes = {};
     meta = {};
     ['title', 'description'].forEach(function (k) { $('meta-' + k).value = cfg.meta[k]; });

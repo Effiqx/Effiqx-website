@@ -141,6 +141,8 @@ final class Views
         echo '</select><span id="status" class="status" role="status" aria-live="polite">Click any words or picture on the page to change them.</span>'
            . '<a class="btn small" href="' . App::e(App::pageUrl($rel)) . '" target="_blank" rel="noopener">View live</a>'
            . '<a class="btn small" href="?a=history&amp;page=' . App::e(rawurlencode($rel)) . '" data-leave>History</a>'
+           . '<button class="btn small" id="undo" disabled title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)">↶ Undo</button>'
+           . '<button class="btn small" id="redo" disabled title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)">↷ Redo</button>'
            . '<button class="btn small" id="discard" disabled>Undo all</button>'
            . '<button class="btn small primary" id="save" disabled>Save changes</button></header>';
         self::licenceBanner();
@@ -177,7 +179,7 @@ final class Views
         echo '<div class="editor"><iframe id="frame" title="Page preview" src="?a=preview&amp;page=' . App::e(rawurlencode($rel)) . '"></iframe>'
            . '<aside class="panel" id="panel">'
            . '<section id="p-help"><h2>How to edit</h2><ol><li>Click any heading, paragraph, list, table, button or link to change it. Use the toolbar like in Word.</li><li>Click a picture to replace or resize it.</li><li>Press <b>Save changes</b> when you are done. Nothing changes on the live site until you save.</li></ol>'
-           . '<p class="muted">Parts with an orange outline appear on every page (the header and footer). Changing them changes every page.</p><p class="muted">Ctrl+Z undoes typing. <b>Undo all</b> drops every change since your last save.</p></section>'
+           . '<p class="muted">Parts with an orange outline appear on every page (the header and footer). Changing them changes every page.</p><p class="muted"><b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y) step back and forward through your changes. <b>Undo all</b> drops every change since your last save.</p></section>'
            . '<section id="p-text" hidden><h2 id="p-text-title">Text</h2><p class="shared-note" hidden>This appears on every page. Saving changes it everywhere.</p>'
            . '<p class="muted" id="p-text-tip">Press Enter to finish, Shift+Enter for a new line.</p>'
            . '<div id="href-wrap" hidden><h3>Button or link</h3><label>Goes to<input id="href" placeholder="/contact/ or https://…"></label>'

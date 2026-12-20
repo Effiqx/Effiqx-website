@@ -2,6 +2,8 @@
 
 ## 0.3.1 (2026-12-20)
 
+- Undo and Redo buttons (also Ctrl+Z and Ctrl+Y) that step back and forward through every change since the last
+  save: typing (grouped like Word), formatting, tables, sections, pictures, links and page settings.
 - Licence keys are now checked on hosts without the PHP sodium extension (built-in checker), so no more
   "sodium is missing" warning. sodium is still used when the host has it.
 - INSTALL: how to turn on sodium in cPanel (Select PHP Version > Extensions).
