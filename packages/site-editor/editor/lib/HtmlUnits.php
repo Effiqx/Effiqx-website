@@ -135,7 +135,7 @@ final class HtmlUnits
         return $out;
     }
 
-    /** Returns units in document order: [key => ['el'=>index, 'region'=>..., 'kind'=>'text'|'image', 'shared'=>bool]] */
+    /** Returns units in document order: [key => ['el'=>index, 'region'=>..., 'kind'=>'text'|'image'|'section', 'shared'=>bool]] */
     public function units(): array
     {
         $els = $this->elements;
@@ -173,6 +173,15 @@ final class HtmlUnits
             if ($blocked[$i] || $region[$i] === null) continue;
             $key = null;
             $kind = 'text';
+            $hasId = isset($e['attrs']['data-edit']) && $e['attrs']['data-edit'] !== '';
+            if (!$hasId && (($e['name'] === 'section' && $region[$i] === 'main') || ($e['name'] === 'footer' && ($p < 0 || $region[$p] === null)))) {
+                // A section (or the footer) whose background colour can be changed. Its contents stay editable.
+                $c = $region[$i] . '/' . $e['name'];
+                $counts[$c] = ($counts[$c] ?? 0) + 1;
+                $units[$c . ':' . $counts[$c]] = ['el' => $i, 'region' => $region[$i], 'kind' => 'section', 'tag' => $e['name'],
+                                                  'shared' => in_array($region[$i], self::SHARED_REGIONS, true)];
+                continue;
+            }
             if (isset($e['attrs']['data-edit']) && $e['attrs']['data-edit'] !== '' && !$e['void']) {
                 $key = 'id/' . $e['attrs']['data-edit'];
             } elseif ($e['name'] === 'img') {
@@ -210,6 +219,9 @@ final class HtmlUnits
         if ($u['kind'] === 'image') {
             return ['src' => $e['attrs']['src'] ?? '', 'alt' => $e['attrs']['alt'] ?? '',
                     'width' => preg_match('/(?:^|;)\s*width\s*:\s*(\d+)%/i', $e['attrs']['style'] ?? '', $m) ? $m[1] : ''];
+        }
+        if ($u['kind'] === 'section') {
+            return ['bg' => preg_match('/(?:^|;)\s*background-color\s*:\s*([^;]+)/i', $e['attrs']['style'] ?? '', $m) ? trim($m[1]) : ''];
         }
         $v = ['html' => $this->inner($u['el'])];
         if ($e['name'] === 'a') {
@@ -249,6 +261,12 @@ final class HtmlUnits
                 if ($change['width'] !== '') $style = ltrim($style . ';width:' . (int)$change['width'] . '%;height:auto', ';');
                 if ($style === '') $attrDrop[] = 'style'; else $attrSet['style'] = $style;
                 if ($change['width'] !== '') $attrDrop = array_merge($attrDrop, ['width', 'height']);
+            }
+        } elseif ($u['kind'] === 'section') {
+            if (isset($change['bg'])) {
+                $style = self::styleWithout($e['attrs']['style'] ?? '', ['background-color']);
+                if ($change['bg'] !== '') $style = ltrim($style . ';background-color:' . $change['bg'], ';');
+                if ($style === '') $attrDrop[] = 'style'; else $attrSet['style'] = $style;
             }
         } else {
             if (isset($change['html'])) $r[] = [$e['innerStart'], $e['innerEnd'], $change['html']];

@@ -41,7 +41,8 @@
       alt: t === 'IMG' ? el.getAttribute('alt') || '' : null,
       width: t === 'IMG' ? ((el.getAttribute('style') || '').match(/width\s*:\s*(\d+)%/) || [])[1] || '' : null,
       blockable: blockable(el), style: styleOf(el),
-      borders: t === 'TABLE' ? tableBorders(el) : null
+      borders: t === 'TABLE' ? tableBorders(el) : null,
+      bg: el.getAttribute('data-eix-kind') === 'section' ? el.style.backgroundColor ? (el.getAttribute('style').match(/background-color\s*:\s*([^;]+)/i) || [])[1] || '' : '' : null
     };
   }
   function finish() {
@@ -313,8 +314,57 @@
   document.addEventListener('mouseup', function () { setTimeout(capture, 0); }, true);
   document.addEventListener('keyup', capture, true);
 
+  // ---- undo and redo: snapshots of the editable parts of the page, kept by id for the editor window ----
+  var roots = [];
+  document.querySelectorAll('[data-eix-key]').forEach(function (el) {
+    var r = el.closest('header, main, footer') || document.body;
+    if (roots.indexOf(r) < 0) roots.push(r);
+  });
+  roots = roots.filter(function (r) { return !roots.some(function (o) { return o !== r && o.contains(r); }); });
+  var snaps = {}, snapN = 0, lastType = { el: null, t: 0 };
+  function snap(id) { snaps[id] = roots.map(function (r) { return r.innerHTML; }); }
+  function restore(id) {
+    var html = snaps[id];
+    if (!html) return;
+    finish();
+    currentLink = null;
+    roots.forEach(function (r, i) { r.innerHTML = html[i]; });
+    document.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); });
+    document.querySelectorAll('.eix-active, .eix-selected').forEach(function (x) { x.classList.remove('eix-active', 'eix-selected'); });
+    delete snaps[id];
+    lastType = { el: null, t: 0 };
+  }
+  // Typing is grouped like Word: a pause of more than 1.5 seconds, or moving to another part, starts a new undo step.
+  function typingSnap(el, force) {
+    var now = Date.now();
+    if (!force && lastType.el === el && now - lastType.t < 1500) { lastType.t = now; return; }
+    lastType = { el: el, t: now };
+    var id = 't' + (++snapN);
+    snap(id);
+    send({ type: 'snapped', id: id });
+  }
+  document.addEventListener('beforeinput', function (e) {
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+      e.preventDefault();
+      send({ type: e.inputType === 'historyUndo' ? 'key-undo' : 'key-redo' });
+      return;
+    }
+    var u = unitOf(e.target);
+    if (u) typingSnap(u, /^(insertFromPaste|insertFromDrop|deleteByCut)$/.test(e.inputType));
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if (k === 'z' || k === 'y') { e.preventDefault(); e.stopPropagation(); send({ type: (k === 'y' || e.shiftKey) ? 'key-redo' : 'key-undo' }); }
+  }, true);
+
   // ---- setup and events ----
   document.querySelectorAll('[data-eix-key]').forEach(function (el) {
+    if (el.getAttribute('data-eix-kind') === 'section') {
+      el.classList.add('eix-section');
+      el.setAttribute('title', 'Click an empty part to change this section\'s background');
+      return;
+    }
     el.classList.add('eix-unit');
     if (el.hasAttribute('data-eix-shared')) el.classList.add('eix-shared');
     el.setAttribute('title', el.hasAttribute('data-eix-shared') ? 'Click to edit (appears on every page)' : 'Click to edit');
@@ -335,7 +385,7 @@
     if (!active) return;
     var multi = /^(UL|OL|TABLE)$/.test(active.tagName); // lists and tables use Enter as normal
     if (e.key === 'Enter' && !e.shiftKey && !multi) { e.preventDefault(); finish(); }
-    else if (e.key === 'Enter' && e.shiftKey && !multi) { e.preventDefault(); document.execCommand('insertLineBreak'); changed(active); }
+    else if (e.key === 'Enter' && e.shiftKey && !multi) { e.preventDefault(); typingSnap(active, true); document.execCommand('insertLineBreak'); changed(active); }
     else if (e.key === 'Escape') { finish(); }
     if (e.key === ' ' && /^(BUTTON|SUMMARY)$/.test(active.tagName)) { e.preventDefault(); document.execCommand('insertText', false, ' '); }
   }, true);
@@ -343,6 +393,7 @@
     if (!active) return;
     e.preventDefault();
     var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    typingSnap(active, true);
     document.execCommand('insertText', false, /^(UL|OL|TABLE)$/.test(active.tagName) ? text : text.replace(/\s*\n\s*/g, ' '));
   }, true);
 
@@ -399,8 +450,21 @@
         if (d.width === '') { el.style.removeProperty('width'); el.style.removeProperty('height'); }
         else { el.style.width = d.width + '%'; el.style.height = 'auto'; }
       }
+    } else if (d.type === 'set-bg' && el) {
+      if (d.value) el.style.backgroundColor = d.value; else el.style.removeProperty('background-color');
+      if (!el.getAttribute('style')) el.removeAttribute('style');
+    } else if (d.type === 'select-section' && el) {
+      var sec = el.parentNode && el.parentNode.closest ? el.parentNode.closest('[data-eix-kind="section"]') : null;
+      if (sec) select(sec); else send({ type: 'notice', text: 'This part is not inside a section with its own background.' });
     } else if (d.type === 'deselect') {
       finish();
+    } else if (d.type === 'snap') {
+      snap(d.id);
+      lastType = { el: null, t: 0 };
+    } else if (d.type === 'restore') {
+      restore(d.id);
+    } else if (d.type === 'forget') {
+      delete snaps[d.id];
     }
   });
 

@@ -146,6 +146,12 @@ class Doc:
             if blocked[i] or region[i] is None:
                 continue
             key, kind = None, 'text'
+            if not e['attrs'].get('data-edit') and ((e['name'] == 'section' and region[i] == 'main') or (e['name'] == 'footer' and (p < 0 or region[p] is None))):
+                # a section (or the footer) whose background colour can be changed; its contents stay editable
+                c = region[i] + '/' + e['name']
+                counts[c] = counts.get(c, 0) + 1
+                units['%s:%d' % (c, counts[c])] = {'el': i, 'region': region[i], 'kind': 'section', 'tag': e['name'], 'shared': region[i] in SHARED}
+                continue
             if e['attrs'].get('data-edit') and not e['void']:
                 key = 'id/' + e['attrs']['data-edit']
             elif e['name'] == 'img':
@@ -169,6 +175,9 @@ class Doc:
         if u['kind'] == 'image':
             m = re.search(r'(?:^|;)\s*width\s*:\s*(\d+)%', e['attrs'].get('style', ''), re.I)
             return {'src': e['attrs'].get('src', ''), 'alt': e['attrs'].get('alt', ''), 'width': m.group(1) if m else ''}
+        if u['kind'] == 'section':
+            m = re.search(r'(?:^|;)\s*background-color\s*:\s*([^;]+)', e['attrs'].get('style', ''), re.I)
+            return {'bg': m.group(1).strip() if m else ''}
         v = {'html': self.inner(u['el'])}
         if e['name'] == 'a':
             v['href'] = e['attrs'].get('href', '')
@@ -198,6 +207,15 @@ class Doc:
                     attr_set['style'] = style
                 if change['width'] != '':
                     attr_drop += ['width', 'height']
+        elif u['kind'] == 'section':
+            if 'bg' in change:
+                style = style_without(e['attrs'].get('style', ''), ('background-color',))
+                if change['bg'] != '':
+                    style = (style + ';background-color:' + change['bg']).lstrip(';')
+                if style == '':
+                    attr_drop.append('style')
+                else:
+                    attr_set['style'] = style
         else:
             if 'html' in change:
                 r.append((e['innerStart'], e['innerEnd'], change['html']))

@@ -34,10 +34,26 @@ final class Licence
         $payload = self::b64($m[1]);
         $sig = self::b64($m[2]);
         if ($payload === null || $sig === null || strlen($sig) !== 64) return null;
-        if (!function_exists('sodium_crypto_sign_verify_detached')) return null;
-        if (!sodium_crypto_sign_verify_detached($sig, $payload, base64_decode(self::PUBLIC_KEY))) return null;
+        if (!self::verify($sig, $payload)) return null;
         $data = json_decode($payload, true);
         return is_array($data) && ($data['v'] ?? 0) === 1 ? $data : null;
+    }
+
+    private static $checked = [];
+
+    /** Signature check: uses PHP's sodium extension when the host has it, else the built-in checker. */
+    private static function verify(string $sig, string $payload): bool
+    {
+        $id = sha1($sig . $payload);
+        if (isset(self::$checked[$id])) return self::$checked[$id];
+        $pk = base64_decode(self::PUBLIC_KEY);
+        if (function_exists('sodium_crypto_sign_verify_detached')) {
+            $ok = sodium_crypto_sign_verify_detached($sig, $payload, $pk);
+        } else {
+            require_once __DIR__ . '/Ed25519.php';
+            $ok = Ed25519::verify($sig, $payload, $pk);
+        }
+        return self::$checked[$id] = $ok;
     }
 
     private static function b64(string $s): ?string
@@ -77,9 +93,9 @@ final class Licence
         $key = self::key();
         if ($key === '') return ['state' => 'missing', 'canSave' => false, 'licence' => null,
             'message' => 'This editor has no licence key yet, so saving is turned off. An admin can add the key in Settings.'];
-        if (!function_exists('sodium_crypto_sign_verify_detached')) {
+        if (!function_exists('sodium_crypto_sign_verify_detached') && PHP_INT_SIZE < 8) {
             return ['state' => 'unavailable', 'canSave' => true, 'licence' => null,
-                    'message' => 'This server cannot check licence keys (the PHP sodium extension is missing). Saving is allowed. Please ask your web host to turn on sodium.'];
+                    'message' => 'This server cannot check licence keys (32-bit PHP without the sodium extension). Saving is allowed. In cPanel, open Select PHP Version, then Extensions, and tick sodium.'];
         }
         $lic = self::decode($key);
         if (!$lic) return ['state' => 'invalid', 'canSave' => false, 'licence' => null,
