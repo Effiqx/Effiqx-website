@@ -2,6 +2,9 @@
 
 ## 0.3.1 (2026-12-20)
 
+- Section background colours: click an empty part of a section (or a section's text, then Section background)
+  and pick a website colour or any colour, or go back to the design's colour. The footer works the same way
+  and changes on every page. Kept through rebuilds by apply_edits.py, and works with Undo.
 - Undo and Redo buttons (also Ctrl+Z and Ctrl+Y) that step back and forward through every change since the last
   save: typing (grouped like Word), formatting, tables, sections, pictures, links and page settings.
 - Licence keys are now checked on hosts without the PHP sodium extension (built-in checker), so no more

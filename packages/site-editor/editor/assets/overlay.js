@@ -41,7 +41,8 @@
       alt: t === 'IMG' ? el.getAttribute('alt') || '' : null,
       width: t === 'IMG' ? ((el.getAttribute('style') || '').match(/width\s*:\s*(\d+)%/) || [])[1] || '' : null,
       blockable: blockable(el), style: styleOf(el),
-      borders: t === 'TABLE' ? tableBorders(el) : null
+      borders: t === 'TABLE' ? tableBorders(el) : null,
+      bg: el.getAttribute('data-eix-kind') === 'section' ? el.style.backgroundColor ? (el.getAttribute('style').match(/background-color\s*:\s*([^;]+)/i) || [])[1] || '' : '' : null
     };
   }
   function finish() {
@@ -359,6 +360,11 @@
 
   // ---- setup and events ----
   document.querySelectorAll('[data-eix-key]').forEach(function (el) {
+    if (el.getAttribute('data-eix-kind') === 'section') {
+      el.classList.add('eix-section');
+      el.setAttribute('title', 'Click an empty part to change this section\'s background');
+      return;
+    }
     el.classList.add('eix-unit');
     if (el.hasAttribute('data-eix-shared')) el.classList.add('eix-shared');
     el.setAttribute('title', el.hasAttribute('data-eix-shared') ? 'Click to edit (appears on every page)' : 'Click to edit');
@@ -444,6 +450,12 @@
         if (d.width === '') { el.style.removeProperty('width'); el.style.removeProperty('height'); }
         else { el.style.width = d.width + '%'; el.style.height = 'auto'; }
       }
+    } else if (d.type === 'set-bg' && el) {
+      if (d.value) el.style.backgroundColor = d.value; else el.style.removeProperty('background-color');
+      if (!el.getAttribute('style')) el.removeAttribute('style');
+    } else if (d.type === 'select-section' && el) {
+      var sec = el.parentNode && el.parentNode.closest ? el.parentNode.closest('[data-eix-kind="section"]') : null;
+      if (sec) select(sec); else send({ type: 'notice', text: 'This part is not inside a section with its own background.' });
     } else if (d.type === 'deselect') {
       finish();
     } else if (d.type === 'snap') {

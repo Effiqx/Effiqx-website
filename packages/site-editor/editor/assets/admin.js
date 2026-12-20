@@ -131,7 +131,7 @@
     else if (changes[key].block === undefined) changes[key][field] = value;
     refresh();
   }
-  function show(id) { ['p-help', 'p-text', 'p-image'].forEach(function (s) { $(s).hidden = s !== id; }); }
+  function show(id) { ['p-help', 'p-text', 'p-image', 'p-section'].forEach(function (s) { $(s).hidden = s !== id; }); }
   function ribbon(on, d) {
     $('ribbon').setAttribute('data-off', on ? '' : '1');
     $('ribbon').querySelectorAll('button, select').forEach(function (x) { x.disabled = !on; });
@@ -159,7 +159,12 @@
       current = d;
       closeMenus();
       $('link-box').hidden = true;
-      if (d.kind === 'image') {
+      if (d.kind === 'section') {
+        show('p-section');
+        ribbon(false);
+        $('p-section').querySelector('.shared-note').hidden = !d.shared;
+        markBg((changes[d.key] || {}).bg !== undefined ? changes[d.key].bg : d.bg);
+      } else if (d.kind === 'image') {
         show('p-image');
         ribbon(false);
         $('p-image').querySelector('.shared-note').hidden = !d.shared;
@@ -256,6 +261,34 @@
     $('swatches').appendChild(b);
   });
   $('custom-colour').addEventListener('change', function () { closeMenus(); cmd('color', this.value); });
+
+  // Section backgrounds
+  function markBg(v) {
+    $('bg-swatches').querySelectorAll('.swatch').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-value') === v); });
+    $('bg-default').disabled = !v;
+  }
+  function setBg(v) {
+    if (!current || current.kind !== 'section') return;
+    record(null);
+    change(current.key, 'bg', v);
+    toFrame({ type: 'set-bg', key: current.key, value: v });
+    markBg(v);
+  }
+  (cfg.swatches || []).forEach(function (sw) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.title = sw.label;
+    b.setAttribute('aria-label', 'Background: ' + sw.label);
+    b.setAttribute('data-value', 'var(' + sw.name + ')');
+    b.style.background = sw.colour;
+    b.addEventListener('click', function () { setBg('var(' + sw.name + ')'); });
+    $('bg-swatches').appendChild(b);
+  });
+  $('bg-custom').addEventListener('change', function () { setBg(this.value); });
+  $('bg-default').addEventListener('click', function () { setBg(''); });
+  $('to-section').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  $('to-section').addEventListener('click', function () { if (current) toFrame({ type: 'select-section', key: current.key }); });
 
   // Links in text
   $('link-apply').addEventListener('click', function () {

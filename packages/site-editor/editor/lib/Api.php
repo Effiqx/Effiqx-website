@@ -34,6 +34,14 @@ final class Api
             }
             return $out;
         }
+        if ($unit['kind'] === 'section') {
+            if (isset($c['bg'])) {
+                $bg = trim((string)$c['bg']);
+                if ($bg !== '' && Sanitizer::colour($bg) === '') throw new InvalidArgumentException('That background colour is not allowed.');
+                $out['bg'] = $bg;
+            }
+            return $out;
+        }
         if (isset($c['block'])) {
             // The part was restyled, turned into a list or table, or had sections added or removed.
             $blockable = in_array($unit['tag'], ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'li', 'ul', 'ol', 'table'], true);
