@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-12-20)
+
+- Licence keys are now checked on hosts without the PHP sodium extension (built-in checker), so no more
+  "sodium is missing" warning. sodium is still used when the host has it.
+- INSTALL: how to turn on sodium in cPanel (Select PHP Version > Extensions).
+
 ## 0.3.0 (2026-12-20)
 
 Word-style editing, and the editor becomes a paid add-on.

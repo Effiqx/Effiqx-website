@@ -5,7 +5,8 @@ The Effiqx Site Editor is a paid add-on. Each website needs its own licence key 
 ## What the website needs
 
 - A plain HTML website (pages ending in `.html`), on hosting with **PHP 7.4 or newer** (cPanel hosting is ideal).
-- PHP extensions `dom`, `mbstring`, `fileinfo`, `curl` and `sodium`. These are on by default on most hosts.
+- PHP extensions `dom`, `mbstring`, `fileinfo` and `curl`. These are on by default on most hosts.
+- `sodium` is recommended (faster licence checks). If it is off, the editor checks keys itself. To turn it on in cPanel: Select PHP Version, then Extensions, tick `sodium`.
 - The site's pages should have `<main>`, `<header>` and `<footer>` sections. Text outside them isn't offered for editing.
 
 ## 1. Make the licence key (Effiqx)
