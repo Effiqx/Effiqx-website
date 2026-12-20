@@ -8,6 +8,8 @@ require __DIR__ . '/lib/App.php';
 require __DIR__ . '/lib/Views.php';
 
 if (PHP_VERSION_ID < 70400) { http_response_code(500); exit('Effiqx Site Editor needs PHP 7.4 or newer.'); }
+$missing = array_filter(['dom', 'mbstring', 'json'], function ($x) { return !extension_loaded($x); });
+if ($missing) { http_response_code(500); exit('Effiqx Site Editor needs these PHP extensions turned on: ' . implode(', ', $missing) . '. Ask your web host, or turn them on in cPanel > Select PHP Version.'); }
 
 try {
     App::boot();
@@ -102,7 +104,7 @@ switch ($action) {
         $file = App::pageFile($page);
         if (!$file) { http_response_code(404); exit('Page not found.'); }
         header("Content-Security-Policy: frame-ancestors 'self'");
-        Views::preview($page, (string)file_get_contents($file));
+        Views::preview($page, (string)file_get_contents($file), isset($_GET['plain']));
         break;
 
     case 'edit':
@@ -122,6 +124,11 @@ switch ($action) {
             break;
         }
         Views::history($page);
+        break;
+
+    case 'colours':
+        if (!App::isAdmin()) { http_response_code(403); Views::message('Admins only', 'Only an admin can change the website colours.'); break; }
+        Views::colours((string)($_GET['file'] ?? ''));
         break;
 
     case 'users':
@@ -171,6 +178,11 @@ switch ($action) {
                 $url = Sanitizer::url((string)($_POST['site_url'] ?? ''));
                 $s['site_url'] = preg_match('#^https?://#', $url) ? rtrim($url, '/') : '';
                 $s['exclude'] = array_values(array_filter(array_map('trim', preg_split('/\R/', (string)($_POST['exclude'] ?? '')))));
+                if (isset($_POST['licence_key'])) {
+                    $key = preg_replace('/\s+/', '', (string)$_POST['licence_key']);
+                    if ($key !== '' && !Licence::decode($key)) throw new InvalidArgumentException('That licence key is not valid. Check it was copied in full.');
+                    $s['licence_key'] = $key;
+                }
                 $gh = App::$settings['github'];
                 $gh['enabled'] = !empty($_POST['gh_enabled']);
                 foreach (['owner', 'repo', 'branch', 'site_path', 'edits_path'] as $k) {

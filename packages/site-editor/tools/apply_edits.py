@@ -25,7 +25,8 @@ VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'met
 RAW = {'script', 'style', 'textarea', 'title', 'template', 'svg'}
 TEXT_TAGS = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'dt', 'dd', 'summary', 'figcaption',
              'blockquote', 'td', 'th', 'caption', 'label', 'legend', 'a', 'button', 'span'}
-PHRASING = {'a', 'strong', 'em', 'b', 'i', 'u', 'br', 'span', 'small', 'sup', 'sub', 'code', 'mark', 'abbr', 'time', 's'}
+PHRASING = {'a', 'strong', 'em', 'b', 'i', 'u', 'br', 'span', 'small', 'sup', 'sub', 'code', 'mark', 'abbr', 'time', 's', 'strike', 'font'}
+TABLE_PARTS = {'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'caption'}
 REGIONS = ('main', 'header', 'footer')
 SHARED = ('header', 'footer')
 CLOSES_P = {'address', 'article', 'aside', 'blockquote', 'details', 'div', 'dl', 'fieldset', 'figcaption', 'figure',
@@ -121,6 +122,16 @@ class Doc:
             p = els[i]['parent']
             if p >= 0 and (not pure[i] or els[i]['name'] not in PHRASING):
                 pure[p] = False
+        bad_t, bad_l = [False] * n, [False] * n
+        for i in range(n - 1, -1, -1):
+            p = els[i]['parent']
+            if p < 0:
+                continue
+            nm = els[i]['name']
+            if bad_t[i] or nm not in TABLE_PARTS | PHRASING:
+                bad_t[p] = True
+            if nm != 'li' or not pure[i]:
+                bad_l[p] = True
         units, counts = {}, {}
         is_unit, blocked, region = [False] * n, [False] * n, [None] * n
         for i, e in enumerate(els):
@@ -139,6 +150,8 @@ class Doc:
                 key = 'id/' + e['attrs']['data-edit']
             elif e['name'] == 'img':
                 kind = 'image'
+            elif region[i] == 'main' and ((e['name'] == 'table' and not bad_t[i]) or (e['name'] in ('ul', 'ol') and not bad_l[i])):
+                pass  # a simple table or list: one unit
             elif not (e['name'] in TEXT_TAGS and pure[i] and not e['void']):
                 continue
             elif re.sub(r'<[^>]*>', '', self.inner(i)).strip() == '' and e['name'] != 'a':
@@ -154,10 +167,12 @@ class Doc:
     def value(self, u):
         e = self.els[u['el']]
         if u['kind'] == 'image':
-            return {'src': e['attrs'].get('src', ''), 'alt': e['attrs'].get('alt', '')}
+            m = re.search(r'(?:^|;)\s*width\s*:\s*(\d+)%', e['attrs'].get('style', ''), re.I)
+            return {'src': e['attrs'].get('src', ''), 'alt': e['attrs'].get('alt', ''), 'width': m.group(1) if m else ''}
         v = {'html': self.inner(u['el'])}
         if e['name'] == 'a':
             v['href'] = e['attrs'].get('href', '')
+            v['target'] = '_blank' if e['attrs'].get('target', '') == '_blank' else ''
         return v
 
     def ranges_for(self, u, change):
@@ -173,14 +188,46 @@ class Doc:
                     r += [(s['start'], s['end'], '') for s in self.els if s['parent'] == p and s['name'] == 'source']
             if 'alt' in change:
                 attr_set['alt'] = change['alt']
+            if 'width' in change:
+                style = style_without(e['attrs'].get('style', ''), ('width', 'height', 'max-width'))
+                if change['width'] != '':
+                    style = (style + ';width:%d%%;height:auto' % int(change['width'])).lstrip(';')
+                if style == '':
+                    attr_drop.append('style')
+                else:
+                    attr_set['style'] = style
+                if change['width'] != '':
+                    attr_drop += ['width', 'height']
         else:
             if 'html' in change:
                 r.append((e['innerStart'], e['innerEnd'], change['html']))
             if 'href' in change and e['name'] == 'a':
                 attr_set['href'] = change['href']
+            if 'target' in change and e['name'] == 'a':
+                if change['target'] == '_blank':
+                    attr_set['target'] = '_blank'
+                    attr_set['rel'] = 'noopener'
+                else:
+                    attr_drop.append('target')
+                    if e['attrs'].get('rel', '') in ('noopener', 'noopener noreferrer', 'noreferrer noopener'):
+                        attr_drop.append('rel')
+        seen = set()
+        attr_drop = [a for a in attr_drop if a not in attr_set and not (a in seen or seen.add(a))]
         if attr_set or attr_drop:
             r.append((e['start'], e['tagEnd'], rewrite_tag(self.html[e['start']:e['tagEnd']], attr_set, attr_drop)))
         return r
+
+
+def style_without(style, props):
+    keep = []
+    for d in style.split(';'):
+        d = d.strip()
+        if not d or ':' not in d:
+            continue
+        if d.split(':', 1)[0].strip().lower() in props:
+            continue
+        keep.append(d)
+    return ';'.join(keep)
 
 
 def rewrite_tag(tag, set_, drop):
@@ -219,12 +266,25 @@ def apply(site, edits):
             problems.append('%s: page no longer exists' % rel)
             continue
         text = f.read_text(encoding='utf-8')
+        retry = []
+        # Structure changes first (restyled sections, lists, tables): matched by their exact HTML.
+        for key, entry in entries.items():
+            if not key.startswith('block:'):
+                continue
+            old, new = entry['original'].get('block', ''), entry['value'].get('block', '')
+            if old and old in text:
+                text = text.replace(old, new, 1)
+                applied += 1
+            elif not (new and new in text):
+                retry.append((key, old, new))
         doc = Doc(text)
         units = doc.units()
         ranges, used = [], set()
         metas = []
         for key, entry in entries.items():
             value, original = entry.get('value', {}), entry.get('original', {})
+            if key.startswith('block:'):
+                continue
             if key.startswith('meta/'):
                 metas.append((key[5:], value.get('text', '')))
                 continue
@@ -248,13 +308,20 @@ def apply(site, edits):
             if cur != value:
                 ranges += doc.ranges_for(units[target], value)
                 applied += 1
+        original_text = f.read_text(encoding='utf-8')
         new = splice(text, ranges)
+        for key, old_block, new_block in retry:  # a section that was edited before it was restyled
+            if old_block and old_block in new:
+                new = new.replace(old_block, new_block, 1)
+                applied += 1
+            else:
+                problems.append('%s %s: the section this change replaced has changed; left as built' % (rel, key))
         for k, v in metas:
             if k in ('title', 'description'):
                 before = new
                 new = set_meta(new, k, v)
                 applied += before != new
-        if new != text:
+        if new != original_text:
             f.write_text(new, encoding='utf-8')
     return applied, problems
 

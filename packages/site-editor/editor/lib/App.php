@@ -7,10 +7,11 @@
 require_once __DIR__ . '/HtmlUnits.php';
 require_once __DIR__ . '/Sanitizer.php';
 require_once __DIR__ . '/GitHubSync.php';
+require_once __DIR__ . '/Licence.php';
 
 final class App
 {
-    const VERSION = '0.1.0';
+    const VERSION = '0.3.0';
     const SESSION_IDLE = 7200;      // sign out after 2 hours idle
     const LOGIN_LIMIT = 5;          // failed sign-ins allowed ...
     const LOGIN_WINDOW = 900;       // ... per 15 minutes per address
@@ -355,6 +356,12 @@ final class App
     {
         $log = self::readJson('edits.json', ['version' => 1, 'pages' => []]);
         foreach ($after as $key => $value) {
+            if (isset($value['block'])) {
+                // Structure changes are matched by their exact HTML, not by position.
+                $log['pages'][$rel]['block:' . substr(sha1($before[$key]['block'] . microtime()), 0, 10)] = [
+                    'original' => $before[$key], 'value' => $value, 'updated' => date('c'), 'by' => $_SESSION['user'] ?? '-'];
+                continue;
+            }
             $entry = $log['pages'][$rel][$key] ?? ['original' => $before[$key] ?? []];
             $entry['value'] = $value;
             $entry['updated'] = date('c');
@@ -373,6 +380,10 @@ final class App
         $units = $doc->units();
         $meta = HtmlUnits::getMeta($html);
         foreach ($log['pages'][$rel] as $key => $entry) {
+            if (strpos($key, 'block:') === 0) {
+                if (strpos($html, $entry['value']['block']) === false && ($entry['value']['block'] === '' || strpos($html, $entry['original']['block']) !== false)) unset($log['pages'][$rel][$key]);
+                continue;
+            }
             if (strpos($key, 'meta/') === 0) {
                 $cur = ['text' => $meta[substr($key, 5)] ?? ''];
             } elseif (isset($units[$key])) {
