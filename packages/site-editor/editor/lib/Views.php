@@ -119,9 +119,11 @@ final class Views
 
     public static function editor(string $rel, string $html): void
     {
+        require_once __DIR__ . '/ThemeCss.php';
         $meta = HtmlUnits::getMeta($html);
         self::head('Edit ' . ($meta['title'] ?: $rel), 'editing');
         $pages = App::pages();
+        $b = function ($cmd, $label, $title, $extra = '') { return '<button type="button" class="rb" data-cmd="' . $cmd . '" title="' . App::e($title) . '" aria-label="' . App::e($title) . '"' . $extra . '>' . $label . '</button>'; };
         echo '<header class="bar">'
            . '<a class="btn small" href="./" data-leave>← Pages</a>'
            . '<select id="page-switch" aria-label="Choose another page">';
@@ -130,24 +132,60 @@ final class Views
            . '<a class="btn small" href="' . App::e(App::pageUrl($rel)) . '" target="_blank" rel="noopener">View live</a>'
            . '<a class="btn small" href="?a=history&amp;page=' . App::e(rawurlencode($rel)) . '" data-leave>History</a>'
            . '<button class="btn small" id="discard" disabled>Undo all</button>'
-           . '<button class="btn small primary" id="save" disabled>Save changes</button></header>'
-           . '<div class="editor"><iframe id="frame" title="Page preview" src="?a=preview&amp;page=' . App::e(rawurlencode($rel)) . '"></iframe>'
+           . '<button class="btn small primary" id="save" disabled>Save changes</button></header>';
+
+        // Word-style toolbar
+        echo '<div class="ribbon" id="ribbon" aria-label="Formatting" data-off="1">'
+           . '<div class="rg"><select id="style" aria-label="Style" title="Paragraph style"><option value="">Style…</option>';
+        foreach (ThemeCss::styles() as $label => $sel) echo '<option value="' . App::e($sel) . '">' . App::e($label) . '</option>';
+        echo '</select><select id="font-family" aria-label="Font" title="Font"></select>'
+           . '<select id="font-size" aria-label="Size" title="Text size"><option value="">Size…</option><option value="0.8em">Small</option><option value="1em">Normal</option><option value="1.25em">Large</option><option value="1.5em">Larger</option><option value="2em">Very large</option><option value="3em">Huge</option></select></div>'
+           . '<div class="rg">' . $b('bold', '<b>B</b>', 'Bold (Ctrl+B)') . $b('italic', '<i>I</i>', 'Italic (Ctrl+I)') . $b('underline', '<u>U</u>', 'Underline (Ctrl+U)')
+           . $b('strikeThrough', '<s>S</s>', 'Strikethrough') . $b('superscript', 'x²', 'Superscript') . $b('subscript', 'x₂', 'Subscript') . '</div>'
+           . '<div class="rg"><div class="menu"><button type="button" class="rb" id="colour-btn" title="Text colour" aria-haspopup="true"><span class="a-colour">A</span> ▾</button>'
+           . '<div class="dropdown" id="colour-menu" hidden><div class="swatches" id="swatches"></div><label class="btn small colour-pick">Other colour…<input type="color" id="custom-colour" value="#ffffff"></label>'
+           . $b('uncolor', 'Remove colour', 'Remove colour', ' data-small="1"') . '</div></div></div>'
+           . '<div class="rg">' . $b('align', '⯇≡', 'Align left', ' data-value="left"') . $b('align', '≡', 'Centre', ' data-value="center"') . $b('align', '≡⯈', 'Align right', ' data-value="right"') . $b('align', '☰', 'Justify', ' data-value="justify"') . '</div>'
+           . '<div class="rg">' . $b('list', '• ≡', 'Bullets', ' data-value="ul"') . $b('list', '1. ≡', 'Numbering', ' data-value="ol"') . '</div>'
+           . '<div class="rg">' . $b('link-open', '🔗 Link', 'Add or change a link') . '</div>'
+           . '<div class="rg"><div class="menu"><button type="button" class="rb" id="insert-btn" aria-haspopup="true">Insert ▾</button><div class="dropdown" id="insert-menu" hidden>'
+           . '<p class="muted small">Adds a new section below the one you clicked.</p>'
+           . $b('insert', 'Paragraph', 'Insert a paragraph', ' data-value="p"') . $b('insert', 'Heading', 'Insert a heading', ' data-value="h2"') . $b('insert', 'Subheading', 'Insert a subheading', ' data-value="h3"')
+           . $b('insert', 'Bulleted list', 'Insert a bulleted list', ' data-value="ul"') . $b('insert', 'Numbered list', 'Insert a numbered list', ' data-value="ol"') . $b('insert', 'Table', 'Insert a table', ' data-value="table"')
+           . '</div></div>' . $b('remove', 'Remove section', 'Remove this section') . $b('clear', 'Clear formatting', 'Clear formatting') . '</div>'
+           . '</div>'
+           . '<div class="ribbon table-ribbon" id="table-ribbon" hidden><strong>Table</strong>'
+           . '<div class="rg">' . $b('row-above', 'Row above', 'Insert a row above') . $b('row-below', 'Row below', 'Insert a row below') . $b('col-left', 'Column left', 'Insert a column to the left') . $b('col-right', 'Column right', 'Insert a column to the right') . '</div>'
+           . '<div class="rg">' . $b('row-del', 'Delete row', 'Delete this row') . $b('col-del', 'Delete column', 'Delete this column') . $b('header', 'Header row', 'Turn the header row on or off') . '</div>'
+           . '<div class="rg"><label class="inline">Borders <select id="border-style"><option value="">Choose…</option><option value="none">No borders (hidden)</option><option value="1 solid">Thin line</option><option value="2 solid">Medium line</option><option value="4 solid">Thick line</option><option value="2 dashed">Dashed</option><option value="2 dotted">Dotted</option><option value="4 double">Double</option></select></label>'
+           . '<label class="inline">Border colour <input type="color" id="border-colour" value="#b4bae0"></label></div>'
+           . '<div class="rg"><label class="inline">Cell colour <input type="color" id="cell-colour" value="#0b0d26"></label>' . $b('cell-bg', 'No cell colour', 'Remove the cell colour', ' data-value=""')
+           . '<label class="inline">Row colour <input type="color" id="row-colour" value="#0b0d26"></label>' . $b('row-bg', 'No row colour', 'Remove the row colour', ' data-value=""') . '</div>'
+           . '</div>';
+
+        echo '<div class="editor"><iframe id="frame" title="Page preview" src="?a=preview&amp;page=' . App::e(rawurlencode($rel)) . '"></iframe>'
            . '<aside class="panel" id="panel">'
-           . '<section id="p-help"><h2>How to edit</h2><ol><li>Click any heading, paragraph, button or link to change its words.</li><li>Click a picture to replace it.</li><li>Press <b>Save changes</b> when you are done. Nothing changes on the live site until you save.</li></ol><p class="muted">Parts with a dashed outline in orange appear on every page (the header and footer). Changing them changes every page.</p></section>'
-           . '<section id="p-text" hidden><h2>Text</h2><p class="shared-note" hidden>This appears on every page. Saving changes it everywhere.</p>'
-           . '<div class="tools"><button class="btn small" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button><button class="btn small" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button><button class="btn small" data-cmd="link">Add link</button><button class="btn small" data-cmd="unlink">Remove link</button><button class="btn small" data-cmd="removeFormat">Plain text</button></div>'
-           . '<h3>Text colour</h3><p class="muted">Select some words first, or colour the whole item.</p><div class="swatches" id="swatches"></div>'
-           . '<div class="tools"><label class="btn small colour-pick">Other colour<input type="color" id="custom-colour" value="#ffffff"></label><button class="btn small" data-cmd="uncolor">Remove colour</button></div>'
-           . '<p class="muted">Press Enter to finish, Shift+Enter for a new line.</p>'
-           . '<label id="href-wrap" hidden>Button or link goes to<input id="href" placeholder="/contact/ or https://…"></label></section>'
+           . '<section id="p-help"><h2>How to edit</h2><ol><li>Click any heading, paragraph, list, table, button or link to change it. Use the toolbar like in Word.</li><li>Click a picture to replace or resize it.</li><li>Press <b>Save changes</b> when you are done. Nothing changes on the live site until you save.</li></ol>'
+           . '<p class="muted">Parts with an orange outline appear on every page (the header and footer). Changing them changes every page.</p><p class="muted">Ctrl+Z undoes typing. <b>Undo all</b> drops every change since your last save.</p></section>'
+           . '<section id="p-text" hidden><h2 id="p-text-title">Text</h2><p class="shared-note" hidden>This appears on every page. Saving changes it everywhere.</p>'
+           . '<p class="muted" id="p-text-tip">Press Enter to finish, Shift+Enter for a new line.</p>'
+           . '<div id="href-wrap" hidden><h3>Button or link</h3><label>Goes to<input id="href" placeholder="/contact/ or https://…"></label>'
+           . '<label class="check"><input type="checkbox" id="href-blank"> Open in a new window</label></div></section>'
+           . '<section id="link-box" class="link-box" hidden><h2 id="link-title">Link</h2>'
+           . '<label>Goes to<input id="link-href" placeholder="/contact/, https://…, mailto:… or tel:…"></label>'
+           . '<label class="check"><input type="checkbox" id="link-blank"> Open in a new window</label>'
+           . '<div class="tools"><button class="btn small primary" id="link-apply">Apply link</button><button class="btn small" id="link-remove">Remove link</button><button class="btn small" id="link-close">Close</button></div></section>'
            . '<section id="p-image" hidden><h2>Picture</h2><p class="shared-note" hidden>This appears on every page. Saving changes it everywhere.</p><img id="img-preview" alt="">'
            . '<label class="btn primary file">Upload a new picture<input type="file" id="upload" accept="image/jpeg,image/png,image/gif,image/webp"></label>'
            . '<label>Or picture address<input id="img-src"></label>'
+           . '<label>Size: <span id="img-size-label">automatic</span><input type="range" id="img-size" min="5" max="100" step="5" value="100"></label>'
+           . '<div class="tools"><button class="btn small" id="img-size-auto">Automatic size</button></div>'
+           . '<p class="muted">The size is a share of the space available, so the picture still shrinks to fit on phones and tablets.</p>'
            . '<label>Description for screen readers and search engines<textarea id="img-alt" rows="3"></textarea></label></section>'
            . '<section id="p-meta"><h2>Page settings</h2><label>Title in the browser tab and search results<input id="meta-title" maxlength="200" value="' . App::e($meta['title']) . '"></label>'
            . '<label>Search engine description<textarea id="meta-description" rows="4" maxlength="400">' . App::e($meta['description']) . '</textarea></label></section>'
            . '</aside></div><div id="toast" class="toast" role="alert" hidden></div>';
-        self::config(['page' => $rel, 'hash' => sha1($html), 'meta' => $meta, 'swatches' => self::swatches()]);
+        self::config(['page' => $rel, 'hash' => sha1($html), 'meta' => $meta, 'swatches' => self::swatches(), 'fonts' => self::fonts()]);
         echo '<script src="' . self::asset('admin.js') . '"></script>';
         self::foot();
     }
@@ -270,6 +308,21 @@ final class Views
             }
         }
         return array_slice($out, 0, 16);
+    }
+
+    /** Fonts offered for selected words: the site's own fonts, then common safe ones. */
+    private static function fonts(): array
+    {
+        require_once __DIR__ . '/ThemeCss.php';
+        $out = [];
+        foreach (ThemeCss::files() as $f) {
+            foreach (ThemeCss::fonts((string)file_get_contents(ThemeCss::file($f))) as $name => $label) $out[] = ['label' => $label, 'value' => 'var(' . $name . ')'];
+        }
+        $seen = [];
+        $out = array_values(array_filter($out, function ($f) use (&$seen) { if (isset($seen[$f['label']])) return false; $seen[$f['label']] = 1; return true; }));
+        foreach ([['Arial', 'Arial, Helvetica, sans-serif'], ['Georgia', "Georgia, 'Times New Roman', serif"], ['Verdana', 'Verdana, Geneva, sans-serif'],
+                  ['Courier', "'Courier New', Courier, monospace"]] as [$l, $v]) $out[] = ['label' => $l, 'value' => $v];
+        return $out;
     }
 
     public static function colours(string $rel): void

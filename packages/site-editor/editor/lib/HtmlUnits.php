@@ -24,7 +24,8 @@ final class HtmlUnits
     const RAW = ['script','style','textarea','title','template','svg'];
     const TEXT_TAGS = ['h1','h2','h3','h4','h5','h6','p','li','dt','dd','summary','figcaption',
                        'blockquote','td','th','caption','label','legend','a','button','span'];
-    const PHRASING = ['a','strong','em','b','i','u','br','span','small','sup','sub','code','mark','abbr','time','s'];
+    const PHRASING = ['a','strong','em','b','i','u','br','span','small','sup','sub','code','mark','abbr','time','s','strike','font'];
+    const TABLE_PARTS = ['thead','tbody','tfoot','tr','td','th','caption'];
     const REGIONS = ['main','header','footer'];
     const SHARED_REGIONS = ['header','footer'];
     const CLOSES_P = ['address','article','aside','blockquote','details','div','dl','fieldset','figcaption','figure',
@@ -145,6 +146,16 @@ final class HtmlUnits
             $p = $els[$i]['parent'];
             if ($p >= 0 && (!$pure[$i] || !in_array($els[$i]['name'], self::PHRASING, true))) $pure[$p] = false;
         }
+        // Whole tables and lists in the main area are edited as one piece when they hold only simple content.
+        $badT = array_fill(0, $n, false);
+        $badL = array_fill(0, $n, false);
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $p = $els[$i]['parent'];
+            if ($p < 0) continue;
+            $nm = $els[$i]['name'];
+            if ($badT[$i] || !in_array($nm, array_merge(self::TABLE_PARTS, self::PHRASING), true)) $badT[$p] = true;
+            if ($nm !== 'li' || !$pure[$i]) $badL[$p] = true;
+        }
         $units = [];
         $counts = [];
         $isUnit = array_fill(0, $n, false);
@@ -166,6 +177,8 @@ final class HtmlUnits
                 $key = 'id/' . $e['attrs']['data-edit'];
             } elseif ($e['name'] === 'img') {
                 $kind = 'image';
+            } elseif ($region[$i] === 'main' && (($e['name'] === 'table' && !$badT[$i]) || (in_array($e['name'], ['ul', 'ol'], true) && !$badL[$i]))) {
+                // a simple table or list: one unit
             } elseif (!(in_array($e['name'], self::TEXT_TAGS, true) && $pure[$i] && !$e['void'])) {
                 continue;
             } elseif (trim(strip_tags(substr($this->html, $e['innerStart'], $e['innerEnd'] - $e['innerStart']))) === ''
@@ -194,9 +207,15 @@ final class HtmlUnits
     public function value(array $u): array
     {
         $e = $this->elements[$u['el']];
-        if ($u['kind'] === 'image') return ['src' => $e['attrs']['src'] ?? '', 'alt' => $e['attrs']['alt'] ?? ''];
+        if ($u['kind'] === 'image') {
+            return ['src' => $e['attrs']['src'] ?? '', 'alt' => $e['attrs']['alt'] ?? '',
+                    'width' => preg_match('/(?:^|;)\s*width\s*:\s*(\d+)%/i', $e['attrs']['style'] ?? '', $m) ? $m[1] : ''];
+        }
         $v = ['html' => $this->inner($u['el'])];
-        if ($e['name'] === 'a') $v['href'] = $e['attrs']['href'] ?? '';
+        if ($e['name'] === 'a') {
+            $v['href'] = $e['attrs']['href'] ?? '';
+            $v['target'] = ($e['attrs']['target'] ?? '') === '_blank' ? '_blank' : '';
+        }
         return $v;
     }
 
@@ -224,14 +243,42 @@ final class HtmlUnits
                 }
             }
             if (isset($change['alt'])) $attrSet['alt'] = $change['alt'];
+            if (isset($change['width'])) {
+                // Size as a share of the space available, so it still shrinks on phones.
+                $style = self::styleWithout($e['attrs']['style'] ?? '', ['width', 'height', 'max-width']);
+                if ($change['width'] !== '') $style = ltrim($style . ';width:' . (int)$change['width'] . '%;height:auto', ';');
+                if ($style === '') $attrDrop[] = 'style'; else $attrSet['style'] = $style;
+                if ($change['width'] !== '') $attrDrop = array_merge($attrDrop, ['width', 'height']);
+            }
         } else {
             if (isset($change['html'])) $r[] = [$e['innerStart'], $e['innerEnd'], $change['html']];
             if (isset($change['href']) && $e['name'] === 'a') $attrSet['href'] = $change['href'];
+            if (isset($change['target']) && $e['name'] === 'a') {
+                if ($change['target'] === '_blank') { $attrSet['target'] = '_blank'; $attrSet['rel'] = 'noopener'; }
+                else {
+                    $attrDrop[] = 'target';
+                    if (in_array($e['attrs']['rel'] ?? '', ['noopener', 'noopener noreferrer', 'noreferrer noopener'], true)) $attrDrop[] = 'rel';
+                }
+            }
         }
+        $attrDrop = array_values(array_diff(array_unique($attrDrop), array_keys($attrSet)));
         if ($attrSet || $attrDrop) {
             $r[] = [$e['start'], $e['tagEnd'], self::rewriteTag(substr($this->html, $e['start'], $e['tagEnd'] - $e['start']), $attrSet, $attrDrop)];
         }
         return $r;
+    }
+
+    /** An inline style with the named properties removed. */
+    public static function styleWithout(string $style, array $props): string
+    {
+        $keep = [];
+        foreach (explode(';', $style) as $d) {
+            $d = trim($d);
+            if ($d === '' || strpos($d, ':') === false) continue;
+            if (in_array(strtolower(trim(explode(':', $d, 2)[0])), $props, true)) continue;
+            $keep[] = $d;
+        }
+        return implode(';', $keep);
     }
 
     /** Rewrite a start tag, changing only the named attributes. */

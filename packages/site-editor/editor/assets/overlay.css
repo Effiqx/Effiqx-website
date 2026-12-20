@@ -7,3 +7,6 @@ img.eix-unit { cursor: pointer; }
 .eix-shared.eix-selected { outline-color: #ea580c !important; }
 .eix-active { cursor: text; caret-color: auto; }
 .eix-active:focus { outline: 2px solid #2563eb; box-shadow: 0 0 0 6px rgba(37, 99, 235, .15); }
+/* Empty table cells and new lists stay clickable while editing. */
+table.eix-unit td, table.eix-unit th { min-width: 40px; height: 1.6em; }
+table.eix-unit:not([style*="border-collapse"]) td, table.eix-unit:not([style*="border-collapse"]) th { outline: 1px dashed rgba(148,163,184,.5); }

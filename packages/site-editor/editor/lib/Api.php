@@ -16,7 +16,7 @@ final class Api
     }
 
     /** Clean one change from the browser. Returns only the fields that are allowed for that kind of unit. */
-    private static function clean(array $unit, array $c): array
+    private static function clean(array $unit, array $c, array $attrs = []): array
     {
         $out = [];
         if ($unit['kind'] === 'image') {
@@ -26,6 +26,22 @@ final class Api
                 $out['src'] = $src;
             }
             if (isset($c['alt'])) $out['alt'] = Sanitizer::text((string)$c['alt'], 300);
+            if (isset($c['width'])) {
+                $w = trim((string)$c['width']);
+                if ($w !== '' && (!ctype_digit($w) || (int)$w < 5 || (int)$w > 100)) throw new InvalidArgumentException('Picture sizes go from 5% to 100%.');
+                $out['width'] = $w === '' ? '' : (string)(int)$w;
+            }
+            return $out;
+        }
+        if (isset($c['block'])) {
+            // The part was restyled, turned into a list or table, or had sections added or removed.
+            $blockable = in_array($unit['tag'], ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'li', 'ul', 'ol', 'table'], true);
+            if (!$blockable || $unit['region'] !== 'main') throw new InvalidArgumentException('Styles, lists and tables can only be changed in the main part of the page.');
+            require_once __DIR__ . '/ThemeCss.php';
+            $classes = ThemeCss::allowedClasses();
+            // Classes the part already had stay allowed, so its design is kept.
+            foreach (preg_split('/\s+/', trim($attrs['class'] ?? '')) as $cl) if ($cl !== '') $classes[$unit['tag']][] = $cl;
+            $out['block'] = Sanitizer::blocks((string)$c['block'], $unit['tag'] === 'li', $classes);
             return $out;
         }
         if (isset($c['html'])) $out['html'] = Sanitizer::html((string)$c['html']);
@@ -34,6 +50,7 @@ final class Api
             if ($href === '' && trim((string)$c['href']) !== '') throw new InvalidArgumentException('That link address is not allowed. Use a web address, a page on this site, mailto: or tel:.');
             $out['href'] = $href;
         }
+        if (isset($c['target']) && $unit['tag'] === 'a') $out['target'] = $c['target'] === '_blank' ? '_blank' : '';
         return $out;
     }
 
@@ -62,8 +79,17 @@ final class Api
                 $key = (string)$key;
                 if (!isset($units[$key]) || !is_array($c)) throw new InvalidArgumentException('Part of the page could not be found. Reload the page and try again.');
                 $u = $units[$key];
-                $clean = self::clean($u, $c);
+                $clean = self::clean($u, $c, $doc->elements[$u['el']]['attrs']);
                 $old = $doc->value($u);
+                if (isset($clean['block'])) {
+                    $e = $doc->elements[$u['el']];
+                    $outer = substr($html, $e['start'], $e['end'] - $e['start']);
+                    if ($clean['block'] === $outer) continue;
+                    $ranges[] = [$e['start'], $e['end'], $clean['block']];
+                    $before[$key] = ['block' => $outer];
+                    $after[$key] = $clean;
+                    continue;
+                }
                 $clean = array_filter($clean, function ($v, $k) use ($old) { return !array_key_exists($k, $old) || $old[$k] !== $v; }, ARRAY_FILTER_USE_BOTH);
                 if (!$clean) continue;
                 $ranges = array_merge($ranges, $doc->rangesFor($u, $clean));

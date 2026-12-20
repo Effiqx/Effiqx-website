@@ -96,4 +96,66 @@ final class ThemeCss
             return $new;
         }, $value);
     }
+
+    /**
+     * Font settings: :root variables holding a font list (eg. --body: "Inter", sans-serif).
+     * Friendly names come from a comment:  /* site-editor-fonts: --body=Main font; --display=Headings *\/
+     */
+    public static function fonts(string $css): array
+    {
+        $labels = [];
+        if (preg_match('/\/\*\s*site-editor-fonts:(.*?)\*\//s', $css, $m)) {
+            foreach (explode(';', $m[1]) as $pair) {
+                if (preg_match('/^\s*(--[A-Za-z0-9_-]+)\s*=\s*(.+?)\s*$/s', $pair, $p)) $labels[$p[1]] = preg_replace('/\s+/', ' ', $p[2]);
+            }
+        }
+        $out = [];
+        if (!preg_match_all('/:root\s*\{([^}]*)\}/', $css, $roots)) return [];
+        foreach ($roots[1] as $block) {
+            preg_match_all('/(--[A-Za-z0-9_-]+)\s*:\s*([^;]*?)\s*(?=;|$)/s', $block, $decl, PREG_SET_ORDER);
+            foreach ($decl as $d) {
+                if ($labels ? !isset($labels[$d[1]]) : !preg_match('/\b(sans-serif|serif|monospace|system-ui|cursive)\b/i', $d[2])) continue;
+                $first = trim(explode(',', $d[2])[0], " \"'");
+                $out[$d[1]] = $labels[$d[1]] ?? $first;
+            }
+        }
+        if ($labels) {
+            $ordered = [];
+            foreach ($labels as $n => $_) if (isset($out[$n])) $ordered[$n] = $out[$n];
+            $out = $ordered;
+        }
+        return $out;
+    }
+
+    const DEFAULT_STYLES = ['Paragraph' => 'p', 'Heading' => 'h2', 'Subheading' => 'h3', 'Small heading' => 'h4',
+                            'Quote' => 'blockquote', 'Bulleted list' => 'ul', 'Numbered list' => 'ol'];
+
+    /**
+     * Paragraph and list styles offered in the editor: label => selector (tag or tag.class).
+     * Sites add their own design styles with a comment:
+     *   /* site-editor-styles: Lead paragraph=p.lead; Tick list=ul.list-check *\/
+     */
+    public static function styles(): array
+    {
+        $out = self::DEFAULT_STYLES;
+        foreach (self::files() as $f) {
+            $css = (string)file_get_contents(self::file($f));
+            if (!preg_match('/\/\*\s*site-editor-styles:(.*?)\*\//s', $css, $m)) continue;
+            foreach (explode(';', $m[1]) as $pair) {
+                if (preg_match('/^\s*([^=]{1,60}?)\s*=\s*((?:p|h[2-4]|blockquote|ul|ol|table)(?:\.[A-Za-z0-9_-]+)?)\s*$/', $pair, $p)) $out[trim($p[1])] = $p[2];
+            }
+        }
+        return $out;
+    }
+
+    /** tag => list of classes the editor may write, taken from the styles above. */
+    public static function allowedClasses(): array
+    {
+        $out = [];
+        foreach (self::styles() as $sel) {
+            $parts = explode('.', $sel, 2);
+            if (isset($parts[1])) $out[$parts[0]][] = $parts[1];
+        }
+        return $out;
+    }
 }

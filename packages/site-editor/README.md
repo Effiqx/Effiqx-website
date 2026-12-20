@@ -45,14 +45,23 @@ Inside `<main>`, `<header>` and `<footer>`:
 - Link and button destinations.
 - Pictures (`<img>`): replace by uploading or by address, and edit the description (alt text).
 - Each page's title and search description.
-- The colour of selected words, using the website's own colours or any other colour.
+- Word-style formatting of selected words: font, size, colour, bold, italic, underline, strikethrough, superscript and subscript.
+- Paragraph styles from the site's design, alignment, bullets and numbering, links (with "open in a new window").
+- New paragraphs, headings, lists and tables below any section in the main area; removing sections.
+- Tables: rows, columns, header row, borders (including hidden), border colour and style, cell and row colours.
+- Picture size, as a share of the available width so pictures still shrink on phones.
 - **Colours page** (admins): the website's colours, with a live preview. The editor lists the CSS variables in `:root { ... }`
   that hold colours (hex, `rgb()`, `rgba()`, including colours inside gradients). Give them friendly names, and choose which
   appear, with a comment in the CSS file:
 
   ```css
   /* site-editor-colors: --bg=Page background; --text=Main text; --accent=Buttons and links */
+  /* site-editor-fonts: --display=Headings font; --body=Main font */
+  /* site-editor-styles: Lead paragraph=p.lead; Tick list=ul.list-check */
   ```
+
+  Paragraph, Heading (h2), Subheading (h3), Small heading (h4), Quote, Bulleted list and Numbered list are always offered.
+  Give `main table`, `main th`, `main td` and `main blockquote` some styling in the site's CSS so inserted tables and quotes match the design.
 
 Header and footer parts are shown with an orange outline: changing them changes every page that has the same content there.
 

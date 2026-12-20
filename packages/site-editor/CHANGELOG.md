@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 (2026-12-20)
+
+Word-style editing.
+
+- Toolbar across the top: paragraph style, font, size, bold, italic, underline, strikethrough, superscript, subscript,
+  text colour, alignment, bullets, numbering, link, insert, remove section and clear formatting.
+- Styles come from the website's design (`/* site-editor-styles: Label=tag.class; ... */`), fonts from `:root`
+  font variables (`/* site-editor-fonts: ... */`). Sizes are relative (em), so text still scales on phones.
+- Links: add, change or remove links in text, with an "Open in a new window" option. Buttons and links have the same option.
+- Insert paragraphs, headings, bulleted and numbered lists and tables below any section; remove sections.
+- Tables: rows and columns above, below, left and right, delete row or column, header row on or off,
+  borders (hidden, thin, medium, thick, dashed, dotted, double) in any colour, cell and row colours.
+- Pictures: resize as a share of the available width, so they still shrink on phones; "Automatic size" resets.
+- Simple lists and tables in the main area are now edited as a whole (their keys change from `main/li:n` to `main/ul:n`).
+- Structure changes are logged by their exact HTML, and `apply_edits.py` re-applies them after a rebuild.
+
 ## 0.2.0 (2026-12-20)
 
 - **Colours page** (admins): change the website's colours with colour pickers and a live preview, then save once.

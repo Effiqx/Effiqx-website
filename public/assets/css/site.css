@@ -7,6 +7,8 @@
 /* site-editor-colors: --bg=Page background; --bg-2=Alternate section background; --header=Top menu bar background; --heading=Headings and highlighted text;
    --text=Main text; --muted=Secondary text; --cyan=Accent: cyan (labels and links); --blue=Accent: blue; --magenta=Accent: purple;
    --grad=Button and highlight gradient; --panel=Card background; --line=Borders and dividers */
+/* site-editor-fonts: --display=Effiqx (headings); --head=Montserrat; --body=Inter (main text) */
+/* site-editor-styles: Lead paragraph=p.lead; Secondary paragraph=p.muted; Note box=p.note; Tick list=ul.list-check */
 :root{
   --bg:#05061A; --bg-2:#0B0D26; --panel:rgba(255,255,255,.04); --line:rgba(255,255,255,.12);
   --text:#E8EAFF; --muted:#B4BAE0; --heading:#FFFFFF; --header:rgba(5,6,26,.92); --cyan:#00E5FF; --blue:#2D6BFF; --magenta:#B21CFF;
@@ -129,3 +131,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--cyan);outline-of
 @media (max-width:880px){.hero-logo img{max-width:300px}}
 .bg-image--bg1{background-image:url("/assets/img/backgrounds/effiqx-bg1.jpg");background-image:image-set(url("/assets/img/backgrounds/effiqx-bg1.webp") type("image/webp"),url("/assets/img/backgrounds/effiqx-bg1.jpg") type("image/jpeg"))}
 @media (max-width:880px){.bg-image--bg1{background-position:30% center}.bg-image::after{background:rgba(5,6,26,.55)}}
+
+/* Tables added in the Site Editor */
+main table{width:100%;border-collapse:collapse;margin:24px 0;font-size:1rem}
+main th,main td{padding:10px 14px;text-align:left;vertical-align:top;border:1px solid var(--line)}
+main thead th{background:var(--bg-2);color:var(--heading);font-weight:600}
+main blockquote{margin:24px 0;padding:12px 20px;border-left:4px solid var(--cyan);color:var(--muted);font-style:italic}
+@media (max-width:640px){main table{display:block;overflow-x:auto;white-space:nowrap}}
