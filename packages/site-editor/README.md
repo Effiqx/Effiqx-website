@@ -9,6 +9,11 @@ click any heading, paragraph, button, link or picture on a page, change it, and 
 - **White-label.** The editor's name and the website name are settings, so it can be branded per customer.
 - **Plays well with Git deploys.** Optional GitHub sync commits every save to the site's repository, and `tools/apply_edits.py` re-applies edits after a site generator rebuilds the pages.
 
+**Paid add-on:** each website needs a licence key from Effiqx (see `INSTALL.md`). Without a valid key for the
+website's domain, the editor opens but saving is turned off; the website itself is never affected. Test copies on
+`localhost` need no key. Keys are made with `tools/make_licence.php` and Effiqx's private signing key, which is
+never stored in this repository. `python3 build_release.py` builds the customer download zip.
+
 Version: see `editor/lib/App.php` (`App::VERSION`). Changes are listed in `CHANGELOG.md`.
 
 ## What's in the package

@@ -77,8 +77,18 @@ final class Views
         self::foot();
     }
 
+    private static function licenceBanner(): void
+    {
+        $l = Licence::status();
+        if ($l['state'] === 'valid' && empty($l['soon'])) return;
+        $cls = $l['canSave'] ? 'warn' : 'err';
+        echo '<div class="flash ' . $cls . '" role="alert">' . App::e($l['message'])
+           . (App::isAdmin() && !$l['canSave'] ? ' <a href="?a=settings#licence">Add a licence key</a>' : '') . '</div>';
+    }
+
     private static function syncBanner(): void
     {
+        self::licenceBanner();
         $gh = App::github();
         $p = $gh->pending();
         if ($gh->enabled() && $p) {
@@ -133,6 +143,7 @@ final class Views
            . '<a class="btn small" href="?a=history&amp;page=' . App::e(rawurlencode($rel)) . '" data-leave>History</a>'
            . '<button class="btn small" id="discard" disabled>Undo all</button>'
            . '<button class="btn small primary" id="save" disabled>Save changes</button></header>';
+        self::licenceBanner();
 
         // Word-style toolbar
         echo '<div class="ribbon" id="ribbon" aria-label="Formatting" data-off="1">'
@@ -266,6 +277,19 @@ final class Views
         self::foot();
     }
 
+    private static function licenceInfo(): string
+    {
+        $l = Licence::status();
+        $lic = $l['licence'];
+        $cls = $l['state'] === 'valid' && empty($l['soon']) ? 'ok' : ($l['canSave'] ? 'warn' : 'err');
+        $out = '<p class="flash ' . $cls . '">' . App::e($l['message']) . '</p>';
+        if ($lic) {
+            $out .= '<p class="muted">Customer: ' . App::e($lic['customer'] ?? '') . ' · Websites: ' . App::e(implode(', ', (array)($lic['domains'] ?? [])))
+                  . ' · Plan: ' . App::e($lic['plan'] ?? '') . ' · Ends: ' . App::e($lic['expires'] ?? 'no end date') . ' · Licence number: ' . App::e($lic['id'] ?? '') . '</p>';
+        }
+        return $out;
+    }
+
     public static function settings(string $flash, string $err): void
     {
         $s = App::$settings;
@@ -280,6 +304,9 @@ final class Views
            . '<label>Website name<input name="site_name" value="' . App::e($s['site_name']) . '"></label>'
            . '<label>Name of this editor (shown at the top; handy when you set it up for a customer)<input name="tool_name" value="' . App::e($s['tool_name']) . '"></label>'
            . '<label>Pages that cannot be edited (one per line, eg. 404.html)<textarea name="exclude" rows="3">' . App::e(implode("\n", $s['exclude'])) . '</textarea></label>'
+           . '<h2 id="licence">Licence</h2>' . self::licenceInfo()
+           . (Licence::fromFile() ? '<p class="muted">This website\'s key is installed in the editor folder (licence.key).</p>'
+               : '<label>Licence key from Effiqx<textarea name="licence_key" rows="3" placeholder="Paste the licence key here">' . App::e(App::$settings['licence_key'] ?? '') . '</textarea></label>')
            . '<h2>GitHub sync</h2><p class="muted">Turn this on if the website is deployed from a GitHub repository. Every save is then also committed to GitHub, so a deploy or rebuild keeps your changes.</p>'
            . '<label class="check"><input type="checkbox" name="gh_enabled" value="1"' . $chk . '> Copy every save to GitHub</label>'
            . '<div class="row"><label>Owner<input name="gh_owner" value="' . App::e($g['owner']) . '" placeholder="eg. Effiqx"></label>'
@@ -338,6 +365,7 @@ final class Views
         }
         echo '<span id="status" class="status" role="status" aria-live="polite">Pick a colour to see it on the page. Nothing changes on the live site until you save.</span>'
            . '<button class="btn small" id="discard" disabled>Undo all</button><button class="btn small primary" id="save" disabled>Save colours</button></header>';
+        self::licenceBanner();
         if (!$files) {
             echo '<main class="wrap"><p>This website\'s style files don\'t list any colour settings that the editor can change.</p>'
                . '<p class="muted">Site builders: declare colours as CSS variables in <code>:root { --name: #hex; }</code>.</p></main>';

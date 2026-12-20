@@ -7,6 +7,7 @@
 require_once __DIR__ . '/HtmlUnits.php';
 require_once __DIR__ . '/Sanitizer.php';
 require_once __DIR__ . '/GitHubSync.php';
+require_once __DIR__ . '/Licence.php';
 
 final class App
 {

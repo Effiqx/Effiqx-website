@@ -12,3 +12,5 @@ deployment:
     # Its accounts, settings and backups live outside the web folder, so deploys never touch them.
     - /bin/mkdir -p ${DEPLOYPATH}editor
     - /bin/cp -R packages/site-editor/editor/. ${DEPLOYPATH}editor/
+    # Effiqx's own licence key for the editor (covers site.effiqx.com and effiqx.com).
+    - /bin/cp content/site-editor-licence.key ${DEPLOYPATH}editor/licence.key

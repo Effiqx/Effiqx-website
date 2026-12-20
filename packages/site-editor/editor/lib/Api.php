@@ -4,6 +4,7 @@ final class Api
 {
     public static function handle(string $action, array $in): array
     {
+        if (in_array($action, ['save', 'upload', 'restore', 'colours'], true)) Licence::requireSave();
         switch ($action) {
             case 'save': return self::save($in);
             case 'upload': return self::upload();
